@@ -62,6 +62,7 @@ export default function BookDetail({ id: paneId, onClose }: BookDetailProps) {
   }
 
   const seriesNumber = formatSeriesNumber(book.series_number)
+  const subseriesNumber = formatSeriesNumber(book.subseries_number)
   const publisherLine = [book.publisher, book.year && `(${book.year})`].filter(Boolean).join(' ')
   const value = formatMoney(book.value)
   const bg = coverUrl(book.cover_path)
@@ -110,6 +111,15 @@ export default function BookDetail({ id: paneId, onClose }: BookDetailProps) {
               <Link to={pane ? `/series/${book.series_id}?book=${book.id}` : `/series/${book.series_id}`} className="text-sm font-bold hover:underline">
                 {book.series.name}
                 {seriesNumber && ` #${seriesNumber}`}
+              </Link>
+            )}
+            {book.subseries_id && book.subseries && (
+              <Link
+                to={pane ? `/series/${book.subseries_id}?book=${book.id}` : `/series/${book.subseries_id}`}
+                className="block text-sm text-muted-foreground hover:underline"
+              >
+                {book.subseries.name}
+                {subseriesNumber && ` #${subseriesNumber}`}
               </Link>
             )}
             <h2 className="text-2xl font-bold leading-tight text-primary">{book.title}</h2>

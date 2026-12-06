@@ -8,11 +8,18 @@ import type { Book, BookWithSeries, Series } from '@/lib/types'
 export const booksKey = ['books'] as const
 export const seriesKey = ['series'] as const
 
-/** The whole library from the database, with series names joined. */
+/**
+ * The whole library from the database, with series and sub-series names joined. Two links
+ * to `series` mean each join names its column. If the database doesn't have sub-series yet
+ * (supabase/add-subseries.sql not run), it loads without them.
+ */
 export async function fetchBooks(): Promise<BookWithSeries[]> {
-  const { data, error } = await supabase.from('books').select('*, series(name)')
+  const full = await supabase.from('books').select('*, series!series_id(name), subseries:series!subseries_id(name)')
+  if (!full.error) return full.data as BookWithSeries[]
+  if (full.error.code !== 'PGRST200') throw full.error
+  const { data, error } = await supabase.from('books').select('*, series!series_id(name)')
   if (error) throw error
-  return data as BookWithSeries[]
+  return (data as Book[] as BookWithSeries[]).map((b) => ({ ...b, subseries_id: null, subseries_number: null, subseries: null }))
 }
 
 export async function fetchSeries(): Promise<Series[]> {
@@ -44,19 +51,29 @@ export function useBook(id: number) {
 }
 
 /**
- * A series' books (from the cached library), ordered by series number; unnumbered ones last.
- * `seriesId` null means books in no series (the "[None]" folder), ordered by title.
+ * A series' books (from the cached library), ordered by their number in it; unnumbered ones
+ * last. A book is in a series as its main series or as its sub-series; `numberIn` gives the
+ * book's number in this one. `seriesId` null means books in no series (the "[None]" folder),
+ * ordered by title.
  */
 export function useSeriesBooks(seriesId: number | null) {
   const query = useBooks()
+  const numberIn = (b: Book) => (b.series_id === seriesId ? b.series_number : b.subseries_number)
   const books = (query.data ?? [])
-    .filter((b) => b.series_id === seriesId)
+    .filter((b) => b.series_id === seriesId || (seriesId !== null && b.subseries_id === seriesId))
     .sort((a, b) =>
       seriesId === null
         ? titleCollator.compare(sortTitle(a.title), sortTitle(b.title))
-        : (a.series_number ?? Infinity) - (b.series_number ?? Infinity) || a.title.localeCompare(b.title),
+        : (numberIn(a) ?? Infinity) - (numberIn(b) ?? Infinity) || a.title.localeCompare(b.title),
     )
-  return { ...query, books, name: seriesId === null ? 'Books not in a series' : books[0]?.series?.name }
+  const first = books[0]
+  const name =
+    seriesId === null
+      ? 'Books not in a series'
+      : first?.series_id === seriesId
+        ? first.series?.name
+        : first?.subseries?.name
+  return { ...query, books, name, numberIn }
 }
 
 const titleCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })

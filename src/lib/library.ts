@@ -35,12 +35,12 @@ export interface Section {
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 
-/** Case-insensitive match on title, author, series name and ISBN (dashes/spaces ignored, ISBN-10 accepted). */
+/** Case-insensitive match on title, author, series and sub-series names and ISBN (dashes/spaces ignored, ISBN-10 accepted). */
 export function matchesSearch(book: BookWithSeries, q: string): boolean {
   const query = q.trim().toLowerCase()
   if (!query) return true
 
-  const text = [book.title, book.author, book.series?.name].filter(Boolean).join('\n').toLowerCase()
+  const text = [book.title, book.author, book.series?.name, book.subseries?.name].filter(Boolean).join('\n').toLowerCase()
   if (text.includes(query)) return true
 
   if (!book.isbn) return false
@@ -145,11 +145,16 @@ export interface SeriesSection {
  */
 export function buildSeriesSections(filtered: BookWithSeries[]): SeriesSection[] {
   const byId = new Map<number, SeriesGroup>()
-  for (const b of filtered) {
-    if (b.series_id === null || !b.series) continue
-    const g = byId.get(b.series_id)
+  const add = (id: number | null, series: { name: string } | null | undefined) => {
+    if (id === null || id === undefined || !series) return
+    const g = byId.get(id)
     if (g) g.count++
-    else byId.set(b.series_id, { id: b.series_id, name: b.series.name, count: 1 })
+    else byId.set(id, { id, name: series.name, count: 1 })
+  }
+  // A book with a sub-series is in both folders, like it is on both series pages.
+  for (const b of filtered) {
+    add(b.series_id, b.series)
+    add(b.subseries_id, b.subseries)
   }
   const groups = [...byId.values()].sort((a, b) => collator.compare(sortTitle(a.name), sortTitle(b.name)))
 

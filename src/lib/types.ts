@@ -21,6 +21,9 @@ export interface Book {
   author: string | null
   series_id: number | null
   series_number: number | null
+  /** Optional second, smaller series the book is also part of, with its own number. */
+  subseries_id: number | null
+  subseries_number: number | null
   publisher: string | null
   year: number | null
   isbn: string | null
@@ -35,7 +38,8 @@ export interface Book {
   rating: number
 }
 
-/** A book as loaded for the library: with its series name joined. */
+/** A book as loaded for the library: with its series and sub-series names joined. */
 export interface BookWithSeries extends Book {
   series: Pick<Series, 'name'> | null
+  subseries: Pick<Series, 'name'> | null
 }

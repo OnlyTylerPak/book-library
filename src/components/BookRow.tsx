@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { CoverImage } from '@/components/CoverImage'
 import { useBookLink } from '@/hooks/useDesktop'
 import { StatusIcons } from '@/components/StatusIcons'
-import { formatMoney, formatSeriesLine } from '@/lib/format'
+import { formatMoney, formatSeriesLine, formatSubseriesLine } from '@/lib/format'
 import type { BookWithSeries } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -18,6 +18,7 @@ interface BookRowProps {
 export function BookRow({ book, prefix, className }: BookRowProps) {
   const meta = [book.format, formatMoney(book.value)].filter(Boolean).join(' | ')
   const seriesLine = formatSeriesLine(book.series?.name, book.series_number)
+  const subseriesLine = formatSubseriesLine(book.subseries?.name, book.subseries_number)
   const { linkTo, selected } = useBookLink()
   const link = linkTo(book.id)
 
@@ -40,6 +41,7 @@ export function BookRow({ book, prefix, className }: BookRowProps) {
         </div>
         <div className="truncate text-sm text-muted-foreground">{book.author}</div>
         {seriesLine && <div className="line-clamp-2 text-xs text-primary">{seriesLine}</div>}
+        {subseriesLine && <div className="line-clamp-2 text-xs text-primary/75">{subseriesLine}</div>}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="flex-1 truncate">{meta}</span>
           <StatusIcons owned={book.owned} read={book.read} />

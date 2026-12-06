@@ -25,3 +25,13 @@ export function formatSeriesLine(
   const n = formatSeriesNumber(number)
   return n ? `Book ${n} in the ${series}` : `Part of the ${series}`
 }
+
+/** "Book 1 of The Senior Year Adventures", or "Part of …" without a number; null without a sub-series. */
+export function formatSubseriesLine(
+  name: string | null | undefined,
+  number: number | string | null | undefined,
+): string | null {
+  if (!name) return null
+  const n = formatSeriesNumber(number)
+  return n ? `Book ${n} of ${name.trim()}` : `Part of ${name.trim()}`
+}

@@ -212,6 +212,8 @@ export function BookFormInner({
       const id = await saveBook({
         row: result.row,
         seriesName: values.seriesName,
+        subseriesName: values.subseriesName,
+        subseriesNumber: result.subseriesNumber,
         knownSeries: series,
         cover,
         existing,
@@ -421,6 +423,36 @@ export function BookFormInner({
         {values.seriesName.trim() &&
           !series.some((s) => s.name.toLowerCase() === values.seriesName.trim().toLowerCase()) && (
             <p className="-mt-2 text-sm text-muted-foreground">New series "{values.seriesName.trim()}" will be created.</p>
+          )}
+
+        <div className="grid grid-cols-[1fr_6rem] gap-3">
+          <Field label="Sub-series">
+            {(p) => (
+              <Input
+                {...p}
+                list="series-options"
+                autoComplete="off"
+                placeholder="None"
+                value={values.subseriesName}
+                onChange={(e) => set('subseriesName', e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Number" error={errors.subseriesNumber}>
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="decimal"
+                disabled={!values.subseriesName.trim()}
+                value={values.subseriesNumber}
+                onChange={(e) => set('subseriesNumber', e.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+        {values.subseriesName.trim() &&
+          !series.some((s) => s.name.toLowerCase() === values.subseriesName.trim().toLowerCase()) && (
+            <p className="-mt-2 text-sm text-muted-foreground">New series "{values.subseriesName.trim()}" will be created.</p>
           )}
 
         <div className="grid grid-cols-[1fr_6rem] gap-3">

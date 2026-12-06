@@ -16,6 +16,8 @@ create table if not exists public.books (
   author         text,
   series_id      bigint references public.series(id) on delete set null,
   series_number  numeric,
+  subseries_id   bigint references public.series(id) on delete set null, -- optional second, smaller series
+  subseries_number numeric,
   publisher      text,
   year           int,
   isbn           text unique,
@@ -31,6 +33,7 @@ create table if not exists public.books (
 );
 
 create index if not exists books_series_id_idx on public.books (series_id);
+create index if not exists books_subseries_id_idx on public.books (subseries_id);
 
 -- Row-level security -----------------------------------------------------
 -- Private library: only a signed-in user can read or write.

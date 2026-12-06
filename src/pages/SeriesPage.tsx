@@ -12,7 +12,7 @@ export default function SeriesPage() {
   const param = useParams().id
   const none = param === 'none'
   const id = none ? null : Number(param)
-  const { books, name, isPending, error } = useSeriesBooks(id)
+  const { books, name, isPending, error, numberIn } = useSeriesBooks(id)
   useScrollMemory(`series-${param}`, books.length > 0)
 
   const owned = books.filter((b) => b.owned).length
@@ -48,7 +48,7 @@ export default function SeriesPage() {
                   prefix={
                     none ? undefined : (
                       <span className="w-7 shrink-0 text-right text-base font-bold text-primary tabular-nums">
-                        {formatSeriesNumber(book.series_number)}
+                        {formatSeriesNumber(numberIn(book))}
                       </span>
                     )
                   }

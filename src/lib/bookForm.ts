@@ -10,6 +10,8 @@ export interface BookFormValues {
   author: string
   seriesName: string
   seriesNumber: string
+  subseriesName: string
+  subseriesNumber: string
   publisher: string
   year: string
   isbn: string
@@ -36,6 +38,8 @@ export const EMPTY_FORM: BookFormValues = {
   author: '',
   seriesName: '',
   seriesNumber: '',
+  subseriesName: '',
+  subseriesNumber: '',
   publisher: '',
   year: '',
   isbn: '',
@@ -57,6 +61,8 @@ export function formFromBook(book: BookWithSeries): BookFormValues {
     author: str(book.author),
     seriesName: book.series?.name ?? '',
     seriesNumber: str(book.series_number === null ? null : Number(book.series_number)),
+    subseriesName: book.subseries?.name ?? '',
+    subseriesNumber: str(book.subseries_number == null ? null : Number(book.subseries_number)),
     publisher: str(book.publisher),
     year: str(book.year),
     isbn: str(book.isbn),
@@ -88,19 +94,28 @@ function parseNumber(s: string, { int = false, min = -Infinity } = {}): number |
   return n
 }
 
-/** Validate and convert to a database row (without series_id and cover_path). */
-export function toRow(v: BookFormValues): { row: Omit<Book, 'id' | 'created_at' | 'series_id' | 'cover_path'> } | { errors: FieldErrors } {
+/** A database row as the form fills it: series links and cover are set by saveBook. */
+export type BookFields = Omit<Book, 'id' | 'created_at' | 'series_id' | 'cover_path' | 'subseries_id' | 'subseries_number'>
+
+/**
+ * Validate and convert to a database row. The sub-series number comes back separately: it
+ * is only written when the book has (or had) a sub-series, so saving still works on a
+ * database without the sub-series columns.
+ */
+export function toRow(v: BookFormValues): { row: BookFields; subseriesNumber: number | null } | { errors: FieldErrors } {
   const errors: FieldErrors = {}
   const year = parseNumber(v.year, { int: true, min: 0 })
   const pages = parseNumber(v.pages, { int: true, min: 1 })
   const value = parseNumber(v.value, { min: 0 })
   const seriesNumber = parseNumber(v.seriesNumber, { min: 0 })
+  const subseriesNumber = parseNumber(v.subseriesNumber, { min: 0 })
 
   if (!v.title.trim()) errors.title = 'Title is required'
   if (year === 'bad') errors.year = 'Enter a year like 2021'
   if (pages === 'bad') errors.pages = 'Enter a whole number'
   if (value === 'bad') errors.value = 'Enter an amount like 3.41'
   if (seriesNumber === 'bad') errors.seriesNumber = 'Enter a number like 1 or 1.5'
+  if (subseriesNumber === 'bad') errors.subseriesNumber = 'Enter a number like 1 or 1.5'
   if (Object.keys(errors).length) return { errors }
 
   const text = (s: string) => s.trim() || null
@@ -121,6 +136,7 @@ export function toRow(v: BookFormValues): { row: Omit<Book, 'id' | 'created_at' 
       read: v.read,
       rating: v.rating,
     },
+    subseriesNumber: v.subseriesName.trim() ? (subseriesNumber as number | null) : null,
   }
 }
 
@@ -149,15 +165,21 @@ export class DuplicateIsbnError extends Error {
 
 /** Insert or update a book, create its series if needed, and apply the cover change. Returns the book id. */
 export async function saveBook(opts: {
-  row: Omit<Book, 'id' | 'created_at' | 'series_id' | 'cover_path'>
+  row: BookFields
   seriesName: string
+  subseriesName?: string
+  subseriesNumber?: number | null
   knownSeries: Series[]
   cover: CoverChange
   existing?: Book
 }): Promise<number> {
-  const { row, seriesName, knownSeries, cover, existing } = opts
+  const { row, seriesName, subseriesName = '', subseriesNumber = null, knownSeries, cover, existing } = opts
   const series_id = await resolveSeries(seriesName, knownSeries)
-  const fullRow = { ...row, series_id }
+  const fullRow: Partial<Book> = { ...row, series_id }
+  if (subseriesName.trim() || existing?.subseries_id) {
+    fullRow.subseries_id = await resolveSeries(subseriesName, knownSeries)
+    fullRow.subseries_number = fullRow.subseries_id ? subseriesNumber : null
+  }
 
   let id: number
   if (existing) {
