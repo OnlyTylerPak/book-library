@@ -7,7 +7,7 @@ A personal book library tracker: a mobile-first React app on GitHub Pages, with 
 **Supabase**
 
 1. Create a free project at supabase.com.
-2. SQL Editor → paste [supabase/schema.sql](supabase/schema.sql) → Run. This creates the `books` and `series` tables, row-level security and the public `covers` bucket.
+2. SQL Editor → paste [supabase/schema.sql](supabase/schema.sql) → Run. This creates the `books` and `series` tables, row-level security and the `covers` bucket. The library is private: only a signed-in user can read or write it, and signed-out visitors see only the sign-in screen. (An existing public-read setup is switched over with [supabase/make-private.sql](supabase/make-private.sql).)
 3. Authentication → Users → Add user (your email and a password).
 4. Authentication → Sign In / Providers → turn off **Allow new users to sign up**.
 5. Project Settings → API: copy the Project URL and the `anon` public key.

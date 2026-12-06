@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 
@@ -16,12 +17,19 @@ const SessionContext = createContext<SessionState>({ session: null, loading: tru
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ session: null, loading: true })
+  const qc = useQueryClient()
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }))
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setState({ session, loading: false }))
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      setState({ session, loading: false })
+      // The library is private: signing out removes the saved copy from this device
+      // (memory and IndexedDB), and signing in fetches it fresh.
+      if (event === 'SIGNED_OUT') qc.clear()
+      if (event === 'SIGNED_IN') qc.invalidateQueries()
+    })
     return () => data.subscription.unsubscribe()
-  }, [])
+  }, [qc])
 
   return <SessionContext value={state}>{children}</SessionContext>
 }

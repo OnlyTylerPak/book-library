@@ -1,16 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { deleteCoverFile } from '@/lib/covers'
 import { sortTitle } from '@/lib/sortTitle'
+import { useSession } from './useSession'
 import { supabase } from '@/lib/supabase'
 import type { Book, BookWithSeries, Series } from '@/lib/types'
 
 export const booksKey = ['books'] as const
 export const seriesKey = ['series'] as const
 
-/** The whole library in one query, with series names joined. Sorting happens client-side. */
+/**
+ * The whole library in one query, with series names joined. Sorting happens client-side.
+ * Runs only when signed in: the library is private, so a signed-out request would return
+ * an empty list, and caching that would look like an empty library.
+ */
 export function useBooks() {
+  const { session } = useSession()
   return useQuery({
     queryKey: booksKey,
+    enabled: !!session,
     queryFn: async (): Promise<BookWithSeries[]> => {
       const { data, error } = await supabase.from('books').select('*, series(name)')
       if (error) throw error
@@ -45,8 +52,10 @@ const titleCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'bas
 
 /** All series names, for the series picker on the form. */
 export function useSeriesList() {
+  const { session } = useSession()
   return useQuery({
     queryKey: seriesKey,
+    enabled: !!session,
     queryFn: async (): Promise<Series[]> => {
       const { data, error } = await supabase.from('series').select('*').order('name')
       if (error) throw error

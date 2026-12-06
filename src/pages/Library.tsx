@@ -84,14 +84,10 @@ export default function Library() {
               label="Menu"
               icon={<MoreVertical className="size-5" />}
               triggerClassName="grid size-10 place-items-center rounded-full hover:bg-white/10 active:bg-white/20"
-              items={
-                session
-                  ? [
-                      { label: `Signed in as ${session.user.email}`, note: true },
-                      { label: 'Sign out', onSelect: () => supabase.auth.signOut() },
-                    ]
-                  : [{ label: 'Sign in to edit', onSelect: () => navigate('/login') }]
-              }
+              items={[
+                { label: `Signed in as ${session?.user.email ?? ''}`, note: true },
+                { label: 'Sign out', onSelect: () => supabase.auth.signOut() },
+              ]}
             />
           </>
         }

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AppHeader } from '@/components/AppHeader'
-import { BackButton } from '@/components/BackButton'
 import { Button, Field, Input } from '@/components/form'
 import { useSession } from '@/hooks/useSession'
 import { supabase } from '@/lib/supabase'
@@ -29,10 +28,10 @@ export default function Login() {
 
   return (
     <>
-      <AppHeader left={<BackButton />} title="Sign in" />
+      <AppHeader title="Book Library" />
       <form onSubmit={submit} className="flex flex-col gap-4 p-4">
         <p className="text-sm text-muted-foreground">
-          Sign in once on this device to add and edit books. You'll stay signed in.
+          This library is private. Sign in once on this device; you'll stay signed in.
         </p>
         <Field label="Email">
           {(p) => (
