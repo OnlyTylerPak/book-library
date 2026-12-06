@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Folder } from 'lucide-react'
+import { Check, Folder } from 'lucide-react'
 import type { SeriesSection } from '@/lib/library'
+import type { SeriesProgress } from '@/lib/seriesProgress'
 import { cn } from '@/lib/utils'
 
 interface SeriesFoldersProps {
@@ -12,10 +13,12 @@ interface SeriesFoldersProps {
   /** Sticky divider offset (the header height). */
   top: number
   onShowAll: () => void
+  /** Progress for a series with a total set (shown as 6/7, or a check when complete). */
+  progressFor?: (id: number) => SeriesProgress | null
 }
 
 /** CLZ-style "group by series" list: [All Books], [None], then series folders in A–Z sections. */
-export function SeriesFolders({ sections, allCount, noneCount, top, onShowAll }: SeriesFoldersProps) {
+export function SeriesFolders({ sections, allCount, noneCount, top, onShowAll, progressFor }: SeriesFoldersProps) {
   return (
     <>
       <ul className="divide-y border-b">
@@ -36,7 +39,7 @@ export function SeriesFolders({ sections, allCount, noneCount, top, onShowAll }:
           <ul className="divide-y">
             {section.groups.map((g) => (
               <li key={g.id}>
-                <FolderRow to={`/series/${g.id}`} label={g.name} count={g.count} />
+                <FolderRow to={`/series/${g.id}`} label={g.name} count={g.count} progress={progressFor?.(g.id)} />
               </li>
             ))}
           </ul>
@@ -52,9 +55,11 @@ function FolderRow({
   to,
   as,
   onClick,
+  progress,
 }: {
   label: string
   count: number
+  progress?: SeriesProgress | null
   to?: string
   as?: 'button'
   onClick?: () => void
@@ -63,6 +68,18 @@ function FolderRow({
     <>
       <Folder className="size-5 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate text-base">{label}</span>
+      {progress && (
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-0.5 text-sm tabular-nums',
+            progress.complete ? 'font-semibold text-primary' : 'text-muted-foreground',
+          )}
+          aria-label={progress.complete ? 'Complete' : `${progress.owned} of ${progress.total} owned`}
+        >
+          {progress.complete && <Check className="size-4" />}
+          {progress.owned}/{progress.total}
+        </span>
+      )}
       <span className="min-w-8 shrink-0 rounded-full bg-muted-foreground/80 px-2 py-0.5 text-center text-sm font-semibold text-background tabular-nums">
         {count}
       </span>

@@ -9,7 +9,8 @@ import { SplitView } from '@/components/SplitView'
 import { RefreshButton } from '@/components/RefreshButton'
 import { SeriesFolders } from '@/components/SeriesFolders'
 import { ViewOptions } from '@/components/ViewOptions'
-import { useBooks } from '@/hooks/useBooks'
+import { useBooks, useSeriesList } from '@/hooks/useBooks'
+import { seriesProgress } from '@/lib/seriesProgress'
 import { useElementHeight } from '@/hooks/useElementHeight'
 import { useLibraryView } from '@/hooks/useLibraryView'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
@@ -22,6 +23,7 @@ import { versionLabel } from '@/lib/version'
 
 export default function Library() {
   const { data: books, error, isPending } = useBooks()
+  const { data: allSeries } = useSeriesList()
   const { session } = useSession()
   const canWrite = useCanWrite()
   const [view, setView] = useLibraryView()
@@ -136,6 +138,10 @@ export default function Library() {
             noneCount={filtered.filter((b) => b.series_id === null).length}
             top={headerHeight}
             onShowAll={() => setView({ group: 'none' })}
+            progressFor={(id) => {
+              const total = allSeries?.find((s) => s.id === id)?.total_books
+              return total && books ? seriesProgress(books, id, total) : null
+            }}
           />
         )}
 

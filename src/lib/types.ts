@@ -12,6 +12,8 @@ export interface Series {
   id: number
   created_at: string
   name: string
+  /** Books in the whole series (set by hand), for progress and "complete". Null when not set. */
+  total_books?: number | null
 }
 
 export interface Book {

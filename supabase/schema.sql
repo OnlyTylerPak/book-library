@@ -5,7 +5,8 @@
 create table if not exists public.series (
   id          bigint generated always as identity primary key,
   created_at  timestamptz not null default now(),
-  name        text not null unique
+  name        text not null unique,
+  total_books int check (total_books > 0) -- books in the whole series, set by hand; null = not set
 );
 
 -- Books ----------------------------------------------------------------
