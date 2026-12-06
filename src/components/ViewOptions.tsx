@@ -54,6 +54,15 @@ export function ViewOptions({ view, onChange }: { view: LibraryView; onChange: (
   return (
     <div className="flex flex-col gap-3 border-b bg-background px-3 py-3 shadow-sm">
       <ChipGroup
+        label="View"
+        value={view.layout}
+        onChange={(layout) => onChange({ layout })}
+        options={[
+          { value: 'list', label: 'List' },
+          { value: 'shelf', label: 'Shelf' },
+        ]}
+      />
+      <ChipGroup
         label="Group by"
         value={view.group}
         onChange={(group) => onChange({ group })}

@@ -8,10 +8,12 @@ interface CoverImageProps {
   className?: string
   /** Placeholder letter size; defaults suit the 48 × 72 thumbnail. */
   letterClassName?: string
+  /** Placeholder shows the whole title (for big covers on the shelf) instead of its first letter. */
+  titlePlaceholder?: boolean
 }
 
 /** Book cover at 2:3, or a gray placeholder with the title's first letter when there is none (or it fails to load). */
-export function CoverImage({ title, coverPath, className, letterClassName }: CoverImageProps) {
+export function CoverImage({ title, coverPath, className, letterClassName, titlePlaceholder }: CoverImageProps) {
   const src = coverUrl(coverPath)
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
 
@@ -24,7 +26,11 @@ export function CoverImage({ title, coverPath, className, letterClassName }: Cov
           className,
         )}
       >
-        <span className={cn('text-xl', letterClassName)}>{title.trim().charAt(0).toUpperCase()}</span>
+        {titlePlaceholder ? (
+          <span className="line-clamp-5 px-1.5 text-center text-xs leading-tight">{title}</span>
+        ) : (
+          <span className={cn('text-xl', letterClassName)}>{title.trim().charAt(0).toUpperCase()}</span>
+        )}
       </div>
     )
   }

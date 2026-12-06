@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { MoreVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
+import { Bookshelf } from '@/components/Bookshelf'
 import { LetterIndex } from '@/components/LetterIndex'
 import { Menu } from '@/components/Menu'
 import { SplitView } from '@/components/SplitView'
@@ -36,6 +37,7 @@ export default function Library() {
 
   const filtered = useMemo(() => applyFilters(books ?? [], view), [books, view])
   const bySeries = view.group === 'series'
+  const shelf = view.layout === 'shelf'
   const sections = useMemo(() => (bySeries ? [] : buildSections(filtered, view.sort)), [bySeries, filtered, view.sort])
   const seriesSections = useMemo(() => (bySeries ? buildSeriesSections(filtered) : []), [bySeries, filtered])
   const seriesCount = seriesSections.reduce((n, s) => n + s.groups.length, 0)
@@ -53,7 +55,7 @@ export default function Library() {
   }
 
   return (
-    <SplitView>
+    <SplitView wide={shelf}>
       <AppHeader
         ref={headerRef}
         title="Book Library"
@@ -125,7 +127,7 @@ export default function Library() {
         )}
       </AppHeader>
 
-      <main className="pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <main className={shelf && !bySeries ? undefined : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'}>
         {isPending && <p className="p-4 text-muted-foreground">Loading…</p>}
         {error && !books && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
         {books && books.length === 0 && <p className="p-4 text-muted-foreground">No books yet.</p>}
@@ -145,25 +147,34 @@ export default function Library() {
           />
         )}
 
-        {sections.map((section) => (
-          <section key={section.key} id={`section-${section.key}`} aria-label={section.label || undefined}>
-            {section.label && (
-              <h2
-                style={{ top: headerHeight }}
-                className="sticky z-10 border-b bg-muted px-3 py-0.5 text-sm font-bold text-primary"
-              >
-                {section.label}
-              </h2>
-            )}
-            <ul className="divide-y">
-              {section.books.map((book) => (
-                <li key={book.id}>
-                  <BookRow book={book} className={showIndex ? 'pr-8' : undefined} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        {shelf && !bySeries && sections.length > 0 && (
+          <Bookshelf
+            books={sections.flatMap((s) => s.books)}
+            anchors={new Map(sections.map((s) => [s.books[0].id, `section-${s.key}`]))}
+            className={showIndex ? 'pr-7' : undefined}
+          />
+        )}
+
+        {!shelf &&
+          sections.map((section) => (
+            <section key={section.key} id={`section-${section.key}`} aria-label={section.label || undefined}>
+              {section.label && (
+                <h2
+                  style={{ top: headerHeight }}
+                  className="sticky z-10 border-b bg-muted px-3 py-0.5 text-sm font-bold text-primary"
+                >
+                  {section.label}
+                </h2>
+              )}
+              <ul className="divide-y">
+                {section.books.map((book) => (
+                  <li key={book.id}>
+                    <BookRow book={book} className={showIndex ? 'pr-8' : undefined} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
       </main>
 
       {showIndex && (

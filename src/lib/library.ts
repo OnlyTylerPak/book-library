@@ -6,6 +6,7 @@ export type SortKey = 'title' | 'author' | 'year' | 'added'
 export type OwnedFilter = 'all' | 'owned' | 'wishlist'
 export type ReadFilter = 'all' | 'read' | 'unread'
 export type GroupBy = 'none' | 'series'
+export type Layout = 'list' | 'shelf'
 
 export interface LibraryView {
   q: string
@@ -14,6 +15,8 @@ export interface LibraryView {
   read: ReadFilter
   format: BookFormat | ''
   group: GroupBy
+  /** Rows, or covers on a bookshelf. */
+  layout: Layout
 }
 
 export const DEFAULT_VIEW: LibraryView = {
@@ -23,6 +26,7 @@ export const DEFAULT_VIEW: LibraryView = {
   read: 'all',
   format: '',
   group: 'none',
+  layout: 'list',
 }
 
 export interface Section {

@@ -5,6 +5,8 @@ import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BackButton } from '@/components/BackButton'
 import { SplitView } from '@/components/SplitView'
 import { BookRow } from '@/components/BookRow'
+import { Bookshelf } from '@/components/Bookshelf'
+import { useLibraryView } from '@/hooks/useLibraryView'
 import { SeriesEditDialog } from '@/components/SeriesEditDialog'
 import { useSeriesBooks, useSeriesList } from '@/hooks/useBooks'
 import { useCanWrite } from '@/hooks/useOnline'
@@ -24,12 +26,13 @@ export default function SeriesPage() {
   const series = id === null ? undefined : allSeries?.find((s) => s.id === id)
   const canWrite = useCanWrite()
   const [editing, setEditing] = useState(false)
+  const shelf = useLibraryView()[0].layout === 'shelf'
 
   const owned = books.filter((b) => b.owned).length
   const progress = id !== null && series?.total_books ? seriesProgress(books, id, series.total_books) : null
 
   return (
-    <SplitView>
+    <SplitView wide={shelf}>
       <AppHeader
         left={<BackButton />}
         title={none ? 'No series' : 'Series'}
@@ -101,23 +104,26 @@ export default function SeriesPage() {
               </p>
             )}
           </div>
-          <ul className="divide-y pb-[calc(2rem+env(safe-area-inset-bottom))]">
-            {books.map((book) => (
-              <li key={book.id}>
-                <BookRow
-                  book={book}
-                  className={none ? undefined : 'pl-1'}
-                  prefix={
-                    none ? undefined : (
-                      <span className="w-7 shrink-0 text-right text-base font-bold text-primary tabular-nums">
-                        {formatSeriesNumber(numberIn(book))}
-                      </span>
-                    )
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          {shelf && <Bookshelf books={books} />}
+          {!shelf && (
+            <ul className="divide-y pb-[calc(2rem+env(safe-area-inset-bottom))]">
+              {books.map((book) => (
+                <li key={book.id}>
+                  <BookRow
+                    book={book}
+                    className={none ? undefined : 'pl-1'}
+                    prefix={
+                      none ? undefined : (
+                        <span className="w-7 shrink-0 text-right text-base font-bold text-primary tabular-nums">
+                          {formatSeriesNumber(numberIn(book))}
+                        </span>
+                      )
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
     </SplitView>
