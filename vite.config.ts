@@ -14,6 +14,8 @@ const year = 60 * 60 * 24 * 365
 
 export default defineConfig({
   base,
+  // Shown in the menu, so it is easy to tell which version a phone is running.
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     tailwindcss(),

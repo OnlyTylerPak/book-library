@@ -11,3 +11,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** When this version was built (ISO time), set in vite.config.ts. */
+declare const __BUILD_TIME__: string
