@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MoreVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
+import { MoreVertical, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
 import { LetterIndex } from '@/components/LetterIndex'
@@ -8,6 +8,7 @@ import { Menu } from '@/components/Menu'
 import { SplitView } from '@/components/SplitView'
 import { SeriesFolders } from '@/components/SeriesFolders'
 import { ViewOptions } from '@/components/ViewOptions'
+import { useAppUpdate } from '@/hooks/useAppUpdate'
 import { useBooks } from '@/hooks/useBooks'
 import { useElementHeight } from '@/hooks/useElementHeight'
 import { useLibraryView } from '@/hooks/useLibraryView'
@@ -22,6 +23,7 @@ export default function Library() {
   const { data: books, error, isPending } = useBooks()
   const { session } = useSession()
   const canWrite = useCanWrite()
+  const update = useAppUpdate()
   const [view, setView] = useLibraryView()
   const [searchOpen, setSearchOpen] = useState(view.q !== '')
   const [optionsOpen, setOptionsOpen] = useState(false)
@@ -55,6 +57,12 @@ export default function Library() {
         title="Book Library"
         right={
           <>
+            {update.ready && (
+              <HeaderButton label="Update to the new version" onClick={update.apply}>
+                <RefreshCw className="size-5" />
+                <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-amber-400" aria-hidden />
+              </HeaderButton>
+            )}
             <HeaderButton label="Search" active={searchOpen} onClick={toggleSearch}>
               <Search className="size-5" />
             </HeaderButton>

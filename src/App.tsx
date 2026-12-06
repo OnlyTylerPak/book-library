@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { CoverMaintenance } from '@/components/CoverMaintenance'
 import { RequireAuth } from '@/components/RequireAuth'
-import { UpdateBanner } from '@/components/UpdateBanner'
 import { useIsDesktop } from '@/hooks/useDesktop'
 import { cn } from '@/lib/utils'
 import BookDetail from '@/pages/BookDetail'
@@ -42,7 +41,6 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
-        <UpdateBanner />
       </Shell>
     </HashRouter>
   )

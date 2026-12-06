@@ -6,6 +6,8 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { del, get, set } from 'idb-keyval'
 import './index.css'
 import App from './App.tsx'
+// Registers the service worker and starts watching for new versions.
+import './hooks/useAppUpdate'
 import { SessionProvider } from './hooks/useSession'
 
 // TanStack Query assumes it starts online; tell it the truth so a launch with no

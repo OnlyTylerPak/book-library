@@ -20,7 +20,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // New deploys download in the background; UpdateBanner offers a Refresh to switch over.
+      // New deploys download in the background; the library header then shows a Refresh button (useAppUpdate).
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
