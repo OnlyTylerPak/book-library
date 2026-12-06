@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { COVER_CACHE } from './src/lib/coverCache.ts'
 
 // GitHub Pages serves the site under /<repo-name>/. The deploy workflow sets
 // BASE_PATH from the repo name, so renaming the repo needs no code change.
@@ -48,9 +49,11 @@ export default defineConfig({
               url.hostname.endsWith('.supabase.co') && url.pathname.startsWith('/storage/v1/object/public/covers/'),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'covers',
+              cacheName: COVER_CACHE,
               expiration: { maxEntries: 2000, maxAgeSeconds: year },
-              cacheableResponse: { statuses: [0, 200] },
+              // 200 only, never opaque (status 0): an opaque copy can't be shown by the
+              // CORS <img> requests the app makes, so caching one would hide that cover.
+              cacheableResponse: { statuses: [200] },
             },
           },
           {

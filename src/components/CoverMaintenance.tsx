@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { booksKey, useBooks } from '@/hooks/useBooks'
 import { useCanWrite, useOnline } from '@/hooks/useOnline'
+import { COVER_CACHE, OLD_COVER_CACHES } from '@/lib/coverCache'
 import { deleteCoverFile, uploadCover } from '@/lib/covers'
 import { downloadCover } from '@/lib/lookup'
 import { coverUrl, supabase } from '@/lib/supabase'
@@ -64,7 +65,8 @@ export function CoverMaintenance() {
 
     // Wait a moment so the visible covers load first.
     const timer = setTimeout(async () => {
-      const cache = await caches.open('covers')
+      await Promise.all(OLD_COVER_CACHES.map((name) => caches.delete(name)))
+      const cache = await caches.open(COVER_CACHE)
       for (const url of urls) {
         if (cancelled) return
         if (await cache.match(url)) continue

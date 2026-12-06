@@ -59,12 +59,16 @@ export default function BookDetail() {
     <>
       {header}
       <div className="relative isolate overflow-hidden">
-        {/* Faint blurred copy of the cover behind the page, like CLZ. */}
+        {/* Faint blurred copy of the cover behind the page, like CLZ. An <img> with the same
+            crossOrigin as CoverImage, not a CSS background: a CSS url() makes a no-CORS request
+            whose "opaque" response could be cached and then break the cover everywhere. */}
         {bg && (
-          <div
+          <img
+            src={bg}
+            alt=""
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] scale-125 bg-cover bg-center opacity-15 blur-2xl [mask-image:linear-gradient(to_bottom,black_30%,transparent_85%)] dark:opacity-25"
-            style={{ backgroundImage: `url("${bg}")` }}
+            crossOrigin={bg.includes('.supabase.co/') ? 'anonymous' : undefined}
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] w-full scale-125 object-cover opacity-15 blur-2xl [mask-image:linear-gradient(to_bottom,black_30%,transparent_85%)] dark:opacity-25"
           />
         )}
 
