@@ -5,6 +5,7 @@ import type { BookFormat, BookWithSeries } from './types'
 export type SortKey = 'title' | 'author' | 'year' | 'added'
 export type OwnedFilter = 'all' | 'owned' | 'wishlist'
 export type ReadFilter = 'all' | 'read' | 'unread'
+export type GroupBy = 'none' | 'series'
 
 export interface LibraryView {
   q: string
@@ -12,9 +13,17 @@ export interface LibraryView {
   owned: OwnedFilter
   read: ReadFilter
   format: BookFormat | ''
+  group: GroupBy
 }
 
-export const DEFAULT_VIEW: LibraryView = { q: '', sort: 'title', owned: 'all', read: 'all', format: '' }
+export const DEFAULT_VIEW: LibraryView = {
+  q: '',
+  sort: 'title',
+  owned: 'all',
+  read: 'all',
+  format: '',
+  group: 'none',
+}
 
 export interface Section {
   /** Stable key, also the A–Z index letter for title/author sorts. */
@@ -111,6 +120,46 @@ export function buildSections(books: BookWithSeries[], sort: SortKey): Section[]
   }
 
   // "#" sorts first by character code; move it to the end like CLZ.
+  const hash = sections.findIndex((s) => s.key === '#')
+  if (hash >= 0) sections.push(...sections.splice(hash, 1))
+  return sections
+}
+
+/** One folder row in the "group by series" view. */
+export interface SeriesGroup {
+  id: number
+  name: string
+  /** Books in this series that pass the current search and filters. */
+  count: number
+}
+
+export interface SeriesSection {
+  key: string
+  groups: SeriesGroup[]
+}
+
+/**
+ * Series folders for the already-filtered books, in A–Z sections by series name (ignoring a
+ * leading The/A/An). A series appears only if at least one of its books passed the filters,
+ * so searching "riordan" lists the Riordan series, and Wishlist counts only wishlist books.
+ */
+export function buildSeriesSections(filtered: BookWithSeries[]): SeriesSection[] {
+  const byId = new Map<number, SeriesGroup>()
+  for (const b of filtered) {
+    if (b.series_id === null || !b.series) continue
+    const g = byId.get(b.series_id)
+    if (g) g.count++
+    else byId.set(b.series_id, { id: b.series_id, name: b.series.name, count: 1 })
+  }
+  const groups = [...byId.values()].sort((a, b) => collator.compare(sortTitle(a.name), sortTitle(b.name)))
+
+  const sections: SeriesSection[] = []
+  for (const g of groups) {
+    const key = sortLetter(g.name)
+    const last = sections.at(-1)
+    if (last?.key === key) last.groups.push(g)
+    else sections.push({ key, groups: [g] })
+  }
   const hash = sections.findIndex((s) => s.key === '#')
   if (hash >= 0) sections.push(...sections.splice(hash, 1))
   return sections

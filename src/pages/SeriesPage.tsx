@@ -6,16 +6,19 @@ import { useSeriesBooks } from '@/hooks/useBooks'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { formatSeriesNumber } from '@/lib/format'
 
+/** /series/:id, or /series/none for books that aren't in a series (the "[None]" folder). */
 export default function SeriesPage() {
-  const id = Number(useParams().id)
+  const param = useParams().id
+  const none = param === 'none'
+  const id = none ? null : Number(param)
   const { books, name, isPending, error } = useSeriesBooks(id)
-  useScrollMemory(`series-${id}`, books.length > 0)
+  useScrollMemory(`series-${param}`, books.length > 0)
 
   const owned = books.filter((b) => b.owned).length
 
   return (
     <>
-      <AppHeader left={<BackButton />} title="Series" />
+      <AppHeader left={<BackButton />} title={none ? 'No series' : 'Series'} />
       {isPending && <p className="p-4 text-muted-foreground">Loading…</p>}
       {error && !books.length && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
       {!isPending && !(error && !books.length) && books.length === 0 && (
@@ -40,11 +43,13 @@ export default function SeriesPage() {
               <li key={book.id}>
                 <BookRow
                   book={book}
-                  className="pl-1"
+                  className={none ? undefined : 'pl-1'}
                   prefix={
-                    <span className="w-7 shrink-0 text-right text-base font-bold text-primary tabular-nums">
-                      {formatSeriesNumber(book.series_number)}
-                    </span>
+                    none ? undefined : (
+                      <span className="w-7 shrink-0 text-right text-base font-bold text-primary tabular-nums">
+                        {formatSeriesNumber(book.series_number)}
+                      </span>
+                    )
                   }
                 />
               </li>

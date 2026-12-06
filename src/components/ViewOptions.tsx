@@ -54,16 +54,28 @@ export function ViewOptions({ view, onChange }: { view: LibraryView; onChange: (
   return (
     <div className="flex flex-col gap-3 border-b bg-background px-3 py-3 shadow-sm">
       <ChipGroup
-        label="Sort by"
-        value={view.sort}
-        onChange={(sort) => onChange({ sort })}
+        label="Group by"
+        value={view.group}
+        onChange={(group) => onChange({ group })}
         options={[
-          { value: 'title', label: 'Title' },
-          { value: 'author', label: 'Author' },
-          { value: 'year', label: 'Year' },
-          { value: 'added', label: 'Recently added' },
+          { value: 'none', label: 'None' },
+          { value: 'series', label: 'Series' },
         ]}
       />
+      {/* Series folders are always A–Z by series name, so book sorting only applies ungrouped. */}
+      {view.group === 'none' && (
+        <ChipGroup
+          label="Sort by"
+          value={view.sort}
+          onChange={(sort) => onChange({ sort })}
+          options={[
+            { value: 'title', label: 'Title' },
+            { value: 'author', label: 'Author' },
+            { value: 'year', label: 'Year' },
+            { value: 'added', label: 'Recently added' },
+          ]}
+        />
+      )}
       <ChipGroup
         label="Show"
         value={view.owned}

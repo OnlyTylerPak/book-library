@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { deleteCoverFile } from '@/lib/covers'
+import { sortTitle } from '@/lib/sortTitle'
 import { supabase } from '@/lib/supabase'
 import type { Book, BookWithSeries, Series } from '@/lib/types'
 
@@ -24,17 +25,23 @@ export function useBook(id: number) {
   return { ...query, book: query.data?.find((b) => b.id === id) }
 }
 
-/** A series' books (from the cached library), ordered by series number; unnumbered ones last. */
-export function useSeriesBooks(seriesId: number) {
+/**
+ * A series' books (from the cached library), ordered by series number; unnumbered ones last.
+ * `seriesId` null means books in no series (the "[None]" folder), ordered by title.
+ */
+export function useSeriesBooks(seriesId: number | null) {
   const query = useBooks()
   const books = (query.data ?? [])
     .filter((b) => b.series_id === seriesId)
-    .sort(
-      (a, b) =>
-        (a.series_number ?? Infinity) - (b.series_number ?? Infinity) || a.title.localeCompare(b.title),
+    .sort((a, b) =>
+      seriesId === null
+        ? titleCollator.compare(sortTitle(a.title), sortTitle(b.title))
+        : (a.series_number ?? Infinity) - (b.series_number ?? Infinity) || a.title.localeCompare(b.title),
     )
-  return { ...query, books, name: books[0]?.series?.name }
+  return { ...query, books, name: seriesId === null ? 'Books not in a series' : books[0]?.series?.name }
 }
+
+const titleCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 
 /** All series names, for the series picker on the form. */
 export function useSeriesList() {

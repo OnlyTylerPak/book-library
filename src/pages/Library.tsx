@@ -5,6 +5,7 @@ import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
 import { LetterIndex } from '@/components/LetterIndex'
 import { Menu } from '@/components/Menu'
+import { SeriesFolders } from '@/components/SeriesFolders'
 import { ViewOptions } from '@/components/ViewOptions'
 import { useBooks } from '@/hooks/useBooks'
 import { useElementHeight } from '@/hooks/useElementHeight'
@@ -12,7 +13,7 @@ import { useLibraryView } from '@/hooks/useLibraryView'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { useCanWrite } from '@/hooks/useOnline'
 import { useSession } from '@/hooks/useSession'
-import { applyFilters, buildSections, isFiltered } from '@/lib/library'
+import { applyFilters, buildSections, buildSeriesSections, isFiltered } from '@/lib/library'
 import { supabase } from '@/lib/supabase'
 import { normalizeIsbn } from '@/lib/bookForm'
 
@@ -32,8 +33,12 @@ export default function Library() {
   useScrollMemory('library', !!books)
 
   const filtered = useMemo(() => applyFilters(books ?? [], view), [books, view])
-  const sections = useMemo(() => buildSections(filtered, view.sort), [filtered, view.sort])
-  const showIndex = view.sort === 'title' || view.sort === 'author'
+  const bySeries = view.group === 'series'
+  const sections = useMemo(() => (bySeries ? [] : buildSections(filtered, view.sort)), [bySeries, filtered, view.sort])
+  const seriesSections = useMemo(() => (bySeries ? buildSeriesSections(filtered) : []), [bySeries, filtered])
+  const seriesCount = seriesSections.reduce((n, s) => n + s.groups.length, 0)
+  const showIndex = bySeries || view.sort === 'title' || view.sort === 'author'
+  const indexLetters = bySeries ? seriesSections.map((s) => s.key) : sections.map((s) => s.key)
 
   const jumpTo = (key: string) => {
     const el = document.getElementById(`section-${key}`)
@@ -122,8 +127,14 @@ export default function Library() {
         {optionsOpen && <ViewOptions view={view} onChange={setView} />}
         {books && (
           <div className="border-b bg-background/95 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-            {filtered.length} {filtered.length === 1 ? 'book' : 'books'}
-            {filtered.length !== books.length && ` of ${books.length}`}
+            {bySeries ? (
+              `${seriesCount} series`
+            ) : (
+              <>
+                {filtered.length} {filtered.length === 1 ? 'book' : 'books'}
+                {filtered.length !== books.length && ` of ${books.length}`}
+              </>
+            )}
           </div>
         )}
       </AppHeader>
@@ -133,6 +144,16 @@ export default function Library() {
         {error && !books && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
         {books && books.length === 0 && <p className="p-4 text-muted-foreground">No books yet.</p>}
         {books && books.length > 0 && filtered.length === 0 && <NoMatch q={view.q} canWrite={canWrite} />}
+
+        {bySeries && filtered.length > 0 && (
+          <SeriesFolders
+            sections={seriesSections}
+            allCount={filtered.length}
+            noneCount={filtered.filter((b) => b.series_id === null).length}
+            top={headerHeight}
+            onShowAll={() => setView({ group: 'none' })}
+          />
+        )}
 
         {sections.map((section) => (
           <section key={section.key} id={`section-${section.key}`} aria-label={section.label || undefined}>
@@ -156,7 +177,7 @@ export default function Library() {
       </main>
 
       {showIndex && (
-        <LetterIndex letters={sections.map((s) => s.key)} top={headerHeight} onSelect={jumpTo} />
+        <LetterIndex letters={indexLetters} top={headerHeight} onSelect={jumpTo} />
       )}
 
       {scanning && (
