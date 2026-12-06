@@ -11,3 +11,17 @@ export function formatSeriesNumber(n: number | string | null | undefined): strin
   if (n === null || n === undefined || n === '') return null
   return String(Number(n))
 }
+
+/**
+ * "Book 2 in the Percy Jackson and the Olympians Series", or "Part of the … Series" without a number.
+ * Null when the book isn't in a series. Doesn't double "Series" when the name already ends with it.
+ */
+export function formatSeriesLine(
+  name: string | null | undefined,
+  number: number | string | null | undefined,
+): string | null {
+  if (!name) return null
+  const series = /\bseries$/i.test(name.trim()) ? name.trim() : `${name.trim()} Series`
+  const n = formatSeriesNumber(number)
+  return n ? `Book ${n} in the ${series}` : `Part of the ${series}`
+}
