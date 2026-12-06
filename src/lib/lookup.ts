@@ -1,4 +1,4 @@
-import type { BookFormValues, CoverChange } from './bookForm'
+import { EMPTY_FORM, type BookFormValues, type CoverChange } from './bookForm'
 import { resizeToJpeg } from './image'
 
 /** Fields a lookup can fill. */
@@ -184,4 +184,19 @@ export async function findCover(urls: string[]): Promise<CoverChange | null> {
     }
   }
   return linkOnly ? { kind: 'url', url: linkOnly } : null
+}
+
+/** A looked-up book ready to save: full form values plus the best cover found. */
+export interface PreparedBook {
+  values: BookFormValues
+  cover: CoverChange
+  sources: string[]
+}
+
+/** Look up an ISBN-13 and build a new book from it (cover included). Null when nothing matches. */
+export async function prepareBook(isbn: string): Promise<PreparedBook | null> {
+  const result = await lookupIsbn(isbn)
+  if (!result) return null
+  const cover = (await findCover(result.coverUrls)) ?? { kind: 'keep' as const }
+  return { values: { ...EMPTY_FORM, ...result.fields, isbn }, cover, sources: result.sources }
 }

@@ -7,6 +7,7 @@ import Library from '@/pages/Library'
 import SeriesPage from '@/pages/SeriesPage'
 
 // Only needed for editing; loaded on first use (and precached by the service worker for offline).
+const AddBook = lazy(() => import('@/pages/AddBook'))
 const BookForm = lazy(() => import('@/pages/BookForm'))
 const Login = lazy(() => import('@/pages/Login'))
 
@@ -19,7 +20,7 @@ export default function App() {
         <Suspense>
           <Routes>
             <Route path="/" element={<Library />} />
-            <Route path="/book/new" element={<RequireAuth><BookForm /></RequireAuth>} />
+            <Route path="/book/new" element={<RequireAuth><AddBook /></RequireAuth>} />
             <Route path="/book/:id" element={<BookDetail />} />
             <Route path="/book/:id/edit" element={<RequireAuth><BookForm /></RequireAuth>} />
             <Route path="/series/:id" element={<SeriesPage />} />

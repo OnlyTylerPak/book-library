@@ -30,11 +30,10 @@ function googleImagesUrl(v: BookFormValues): string {
   return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(words.filter((w) => w.trim()).join(' '))}`
 }
 
-/** /book/new and /book/:id/edit. The edit route waits for the book, then mounts the form with its values. */
+/** /book/:id/edit. Waits for the book, then mounts the form with its values. (/book/new is AddBook.) */
 export default function BookForm() {
   const { id } = useParams()
   const { book, isPending } = useBook(Number(id))
-  if (!id) return <BookFormInner key="new" />
   if (isPending) return <AppHeader title="Edit book" />
   if (!book) {
     return (
@@ -52,15 +51,29 @@ export default function BookForm() {
   return <BookFormInner key={book.id} existing={book} />
 }
 
-function BookFormInner({ existing }: { existing?: BookWithSeries }) {
+/**
+ * The full add/edit form. `existing` edits a book; otherwise it adds one, optionally
+ * starting from values and a cover found by an ISBN lookup on the Add screen.
+ */
+export function BookFormInner({
+  existing,
+  initialValues,
+  initialCover,
+}: {
+  existing?: BookWithSeries
+  initialValues?: BookFormValues
+  initialCover?: CoverChange
+}) {
   const navigate = useNavigate()
   const location = useLocation()
   const qc = useQueryClient()
   const { data: books = [] } = useBooks()
   const { data: series = [] } = useSeriesList()
 
-  const [values, setValues] = useState<BookFormValues>(() => (existing ? formFromBook(existing) : EMPTY_FORM))
-  const [cover, setCover] = useState<CoverChange>({ kind: 'keep' })
+  const [values, setValues] = useState<BookFormValues>(() =>
+    existing ? formFromBook(existing) : (initialValues ?? EMPTY_FORM),
+  )
+  const [cover, setCover] = useState<CoverChange>(initialCover ?? { kind: 'keep' })
   const [errors, setErrors] = useState<FieldErrors>({})
   const [duplicate, setDuplicate] = useState<BookWithSeries | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
