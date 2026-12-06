@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { CoverMaintenance } from '@/components/CoverMaintenance'
 import { RequireAuth } from '@/components/RequireAuth'
 import BookDetail from '@/pages/BookDetail'
 import Library from '@/pages/Library'
@@ -13,6 +14,7 @@ const Login = lazy(() => import('@/pages/Login'))
 export default function App() {
   return (
     <HashRouter>
+      <CoverMaintenance />
       <div className="mx-auto min-h-dvh max-w-[600px] bg-background sm:border-x">
         <Suspense>
           <Routes>
