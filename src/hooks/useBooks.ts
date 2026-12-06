@@ -8,6 +8,19 @@ import type { Book, BookWithSeries, Series } from '@/lib/types'
 export const booksKey = ['books'] as const
 export const seriesKey = ['series'] as const
 
+/** The whole library from the database, with series names joined. */
+export async function fetchBooks(): Promise<BookWithSeries[]> {
+  const { data, error } = await supabase.from('books').select('*, series(name)')
+  if (error) throw error
+  return data as BookWithSeries[]
+}
+
+export async function fetchSeries(): Promise<Series[]> {
+  const { data, error } = await supabase.from('series').select('*').order('name')
+  if (error) throw error
+  return data
+}
+
 /**
  * The whole library in one query, with series names joined. Sorting happens client-side.
  * Runs only when signed in: the library is private, so a signed-out request would return
@@ -20,11 +33,7 @@ export function useBooks() {
     enabled: !!session,
     // Coming back to the app always checks for changes made on another device.
     refetchOnWindowFocus: 'always',
-    queryFn: async (): Promise<BookWithSeries[]> => {
-      const { data, error } = await supabase.from('books').select('*, series(name)')
-      if (error) throw error
-      return data as BookWithSeries[]
-    },
+    queryFn: fetchBooks,
   })
 }
 
@@ -59,11 +68,7 @@ export function useSeriesList() {
     queryKey: seriesKey,
     enabled: !!session,
     refetchOnWindowFocus: 'always',
-    queryFn: async (): Promise<Series[]> => {
-      const { data, error } = await supabase.from('series').select('*').order('name')
-      if (error) throw error
-      return data
-    },
+    queryFn: fetchSeries,
   })
 }
 

@@ -18,6 +18,7 @@ import { useSession } from '@/hooks/useSession'
 import { applyFilters, buildSections, buildSeriesSections, isFiltered } from '@/lib/library'
 import { supabase } from '@/lib/supabase'
 import { normalizeIsbn } from '@/lib/bookForm'
+import { versionLabel } from '@/lib/version'
 
 export default function Library() {
   const { data: books, error, isPending } = useBooks()
@@ -72,7 +73,7 @@ export default function Library() {
               triggerClassName="grid size-10 place-items-center rounded-full hover:bg-white/10 active:bg-white/20"
               items={[
                 { label: `Signed in as ${session?.user.email ?? ''}`, note: true },
-                { label: `Version ${buildLabel}`, note: true },
+                { label: `Version ${versionLabel}`, note: true },
                 { label: 'Sign out', onSelect: () => supabase.auth.signOut() },
               ]}
             />
@@ -175,13 +176,6 @@ export default function Library() {
     </SplitView>
   )
 }
-
-const buildLabel = new Date(__BUILD_TIME__).toLocaleString('en-US', {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-})
 
 /** Empty result. For a full ISBN (typed or scanned) say plainly it isn't owned, and offer to add it. */
 function NoMatch({ q, canWrite }: { q: string; canWrite: boolean }) {
