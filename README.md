@@ -31,7 +31,7 @@ npm run dev                  # http://localhost:5173
 
 The **+** screen scans a book's ISBN with the camera: it says if you already own it, or looks it up to add. The first scan asks for camera access. Offline, type an ISBN into the library search to check whether you own it.
 
-Open the site in Safari → Share → **Add to Home Screen**. It opens full screen like an app. After one visit with signal, the library, covers and search work offline; editing needs a connection. New deploys install in the background and apply on the next launch.
+Open the site in Safari → Share → **Add to Home Screen**. It opens full screen like an app. After one visit with signal, the library, covers and search work offline; editing needs a connection. New deploys download in the background; a "New version available" bar then offers **Refresh** to switch over.
 
 ## Optional: Google Books API key
 
