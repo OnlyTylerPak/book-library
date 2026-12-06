@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { MoreVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
+import { MoreVertical, Plus, ScanBarcode, Search, SlidersHorizontal, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
 import { LetterIndex } from '@/components/LetterIndex'
@@ -14,6 +14,9 @@ import { useCanWrite } from '@/hooks/useOnline'
 import { useSession } from '@/hooks/useSession'
 import { applyFilters, buildSections, isFiltered } from '@/lib/library'
 import { supabase } from '@/lib/supabase'
+import { normalizeIsbn } from '@/lib/bookForm'
+
+const BarcodeScanner = lazy(() => import('@/components/BarcodeScanner'))
 
 export default function Library() {
   const { data: books, error, isPending } = useBooks()
@@ -37,6 +40,17 @@ export default function Library() {
     if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - headerHeight })
   }
 
+  // Scanning a book in a store: open it if it's in the library, otherwise search for its ISBN,
+  // which shows "not in your library" (with Add when signed in). Works offline from the saved copy.
+  const [scanning, setScanning] = useState(false)
+  const onScanned = (isbn: string) => {
+    setScanning(false)
+    const owned = books?.find((b) => b.isbn === isbn)
+    if (owned) return navigate(`/book/${owned.id}`)
+    setSearchOpen(true)
+    setView({ q: isbn })
+  }
+
   const toggleSearch = () => {
     if (searchOpen) setView({ q: '' })
     setSearchOpen(!searchOpen)
@@ -49,6 +63,9 @@ export default function Library() {
         title="Book Library"
         right={
           <>
+            <HeaderButton label="Scan barcode" onClick={() => setScanning(true)}>
+              <ScanBarcode className="size-5" />
+            </HeaderButton>
             <HeaderButton label="Search" active={searchOpen} onClick={toggleSearch}>
               <Search className="size-5" />
             </HeaderButton>
@@ -115,9 +132,7 @@ export default function Library() {
         {isPending && <p className="p-4 text-muted-foreground">Loading…</p>}
         {error && !books && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
         {books && books.length === 0 && <p className="p-4 text-muted-foreground">No books yet.</p>}
-        {books && books.length > 0 && filtered.length === 0 && (
-          <p className="p-4 text-muted-foreground">No books match.</p>
-        )}
+        {books && books.length > 0 && filtered.length === 0 && <NoMatch q={view.q} canWrite={canWrite} />}
 
         {sections.map((section) => (
           <section key={section.key} id={`section-${section.key}`} aria-label={section.label || undefined}>
@@ -144,6 +159,12 @@ export default function Library() {
         <LetterIndex letters={sections.map((s) => s.key)} top={headerHeight} onSelect={jumpTo} />
       )}
 
+      {scanning && (
+        <Suspense fallback={<div className="fixed inset-0 z-50 bg-black" />}>
+          <BarcodeScanner onDetected={onScanned} onClose={() => setScanning(false)} />
+        </Suspense>
+      )}
+
       {canWrite && (
         <Link
           to="/book/new"
@@ -154,5 +175,28 @@ export default function Library() {
         </Link>
       )}
     </>
+  )
+}
+
+/** Empty result. For a full ISBN (typed or scanned) say plainly it isn't owned, and offer to add it. */
+function NoMatch({ q, canWrite }: { q: string; canWrite: boolean }) {
+  const isbn = normalizeIsbn(q)
+  if (!isbn || !/^\d{13}$/.test(isbn)) return <p className="p-4 text-muted-foreground">No books match.</p>
+  return (
+    <div className="flex flex-col items-start gap-3 p-4">
+      <p>
+        <strong>Not in your library.</strong>{' '}
+        <span className="text-muted-foreground tabular-nums">ISBN {isbn}</span>
+      </p>
+      {canWrite && (
+        <Link
+          to={`/book/new?isbn=${isbn}`}
+          className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary px-4 font-medium text-primary-foreground"
+        >
+          <Plus className="size-4" />
+          Look it up and add
+        </Link>
+      )}
+    </div>
   )
 }

@@ -39,7 +39,8 @@ export default defineConfig({
       },
       workbox: {
         // App shell: every built file, so the app opens with no connection.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Includes the barcode reader's .wasm (~1 MB) so scanning to check the library works offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [

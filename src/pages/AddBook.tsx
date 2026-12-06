@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, PencilLine, ScanSearch, X } from 'lucide-react'
+import { Check, PencilLine, ScanBarcode, ScanSearch, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookActions } from '@/components/BookActions'
 import { CoverImage } from '@/components/CoverImage'
@@ -12,6 +12,8 @@ import { DuplicateIsbnError, EMPTY_FORM, normalizeIsbn, saveBook, toRow, type Bo
 import { prepareBook, type PreparedBook } from '@/lib/lookup'
 import type { BookWithSeries } from '@/lib/types'
 import { BookFormInner } from './BookForm'
+
+const BarcodeScanner = lazy(() => import('@/components/BarcodeScanner'))
 
 type Status =
   | { kind: 'idle' }
@@ -43,6 +45,14 @@ function QuickAdd({ onFullForm }: { onFullForm: (values: BookFormValues, cover?:
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [added, setAdded] = useState<{ id: number; title: string } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const [scanning, setScanning] = useState(false)
+  const [params] = useSearchParams()
+
+  const onScanned = (value: string) => {
+    setScanning(false)
+    setIsbn(value)
+    lookup(undefined, value)
+  }
 
   // A looked-up cover's preview URL is freed when the result is replaced, unless the
   // full form took it over (handedOff), which then owns it.
@@ -55,10 +65,11 @@ function QuickAdd({ onFullForm }: { onFullForm: (values: BookFormValues, cover?:
 
   const close = () => (location.key !== 'default' ? navigate(-1) : navigate('/'))
 
-  const lookup = async (e?: FormEvent) => {
+  // `value` is passed when the ISBN comes from the scanner or the URL, before state updates.
+  const lookup = async (e?: FormEvent, value = isbn) => {
     e?.preventDefault()
     setAdded(null)
-    const clean = normalizeIsbn(isbn)
+    const clean = normalizeIsbn(value)
     if (!clean || !/^\d{13}$/.test(clean)) {
       setStatus({ kind: 'message', text: 'Enter a 10- or 13-digit ISBN.', error: true })
       return
@@ -104,6 +115,19 @@ function QuickAdd({ onFullForm }: { onFullForm: (values: BookFormValues, cover?:
     onFullForm(book.values, book.cover)
   }
 
+  // Arriving from the library's scanner with /book/new?isbn=…: look it up straight away.
+  const fromUrl = useRef(params.get('isbn'))
+  useEffect(() => {
+    const value = fromUrl.current
+    fromUrl.current = null
+    if (value) {
+      setIsbn(value)
+      lookup(undefined, value)
+    }
+    // Runs once on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const setFound = (patch: Partial<BookFormValues>) =>
     setStatus((s) => (s.kind === 'found' ? { ...s, book: { ...s.book, values: { ...s.book.values, ...patch } } } : s))
 
@@ -133,9 +157,19 @@ function QuickAdd({ onFullForm }: { onFullForm: (values: BookFormValues, cover?:
           </p>
         )}
 
+        <Button onClick={() => setScanning(true)} disabled={busy || !online} className="h-14 text-lg">
+          <ScanBarcode className="size-6" />
+          Scan barcode
+        </Button>
+        {scanning && (
+          <Suspense fallback={<div className="fixed inset-0 z-50 bg-black" />}>
+            <BarcodeScanner onDetected={onScanned} onClose={() => setScanning(false)} />
+          </Suspense>
+        )}
+
         <form onSubmit={lookup} className="flex flex-col gap-2">
           <label htmlFor="isbn" className="text-sm font-medium text-muted-foreground">
-            ISBN
+            Or type the ISBN
           </label>
           <div className="flex gap-2">
             <Input
