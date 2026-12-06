@@ -1,4 +1,4 @@
-import { Check, Eye, Star } from 'lucide-react'
+import { Check, Eye, Heart, Star } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -10,15 +10,17 @@ interface BookActionsProps {
   onChange?: (patch: { owned?: boolean; read?: boolean; rating?: number }) => void
 }
 
-/** Owned toggle, read toggle and 0–5 star rating under the book info. */
+/** Owned / Wishlist toggle, read toggle and 0–5 star rating under the book info. */
 export function BookActions({ owned, read, rating, onChange }: BookActionsProps) {
   const readOnly = !onChange
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {/* A book is either owned or on the wishlist; tapping switches. */}
       <Toggle
-        icon={Check}
-        on={owned}
-        label={owned ? 'Owned' : 'Not owned'}
+        icon={owned ? Check : Heart}
+        on
+        wish={!owned}
+        label={owned ? 'Owned' : 'Wishlist'}
         onClick={onChange && (() => onChange({ owned: !owned }))}
       />
       <Toggle
@@ -45,9 +47,12 @@ export function BookActions({ owned, read, rating, onChange }: BookActionsProps)
 function Toggle({
   icon: Icon,
   on,
+  wish,
   label,
   onClick,
 }: {
+  /** Wishlist styling (rose) instead of teal. */
+  wish?: boolean
   icon: ComponentType<{ className?: string; strokeWidth?: number }>
   on: boolean
   label: string
@@ -61,11 +66,15 @@ function Toggle({
   )
   const cls = cn(
     'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium',
-    on ? 'border-primary bg-primary/10 text-primary' : 'text-muted-foreground',
+    wish
+      ? 'border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+      : on
+        ? 'border-primary bg-primary/10 text-primary'
+        : 'text-muted-foreground',
   )
   if (!onClick) return <span className={cls}>{content}</span>
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn(cls, 'active:scale-95')}>
+    <button type="button" aria-pressed={wish ? undefined : on} onClick={onClick} className={cn(cls, 'active:scale-95')}>
       {content}
     </button>
   )

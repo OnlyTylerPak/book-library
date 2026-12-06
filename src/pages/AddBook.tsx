@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, PencilLine, ScanBarcode, ScanSearch, X } from 'lucide-react'
+import { Check, Heart, PencilLine, ScanBarcode, ScanSearch, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookActions } from '@/components/BookActions'
 import { CoverImage } from '@/components/CoverImage'
@@ -294,8 +294,8 @@ function FoundCard({
 
       <div className="flex gap-2">
         <Button onClick={onAdd} disabled={saving} className="h-12 flex-1">
-          <Check className="size-5" strokeWidth={3} />
-          {saving ? 'Adding…' : 'Add to library'}
+          {v.owned ? <Check className="size-5" strokeWidth={3} /> : <Heart className="size-5" />}
+          {saving ? 'Adding…' : v.owned ? 'Add to library' : 'Add to wishlist'}
         </Button>
         <Button variant="outline" onClick={onEdit} disabled={saving} className="h-12">
           <PencilLine className="size-4" />

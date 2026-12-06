@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { MoreVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Heart, MoreVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
 import { Bookshelf } from '@/components/Bookshelf'
@@ -36,6 +36,7 @@ import { authorPath } from '@/lib/routes'
 import { supabase } from '@/lib/supabase'
 import { normalizeIsbn } from '@/lib/bookForm'
 import { versionLabel } from '@/lib/version'
+import { cn } from '@/lib/utils'
 
 export default function Library() {
   const { data: books, error, isPending } = useBooks()
@@ -51,6 +52,7 @@ export default function Library() {
   useScrollMemory('library', !!books)
 
   const filtered = useMemo(() => applyFilters(books ?? [], view), [books, view])
+  const wishlist = view.owned === 'wishlist'
   const grouped = view.group !== 'none'
   const byAuthor = view.group === 'author'
   const shelf = view.layout === 'shelf'
@@ -209,6 +211,18 @@ export default function Library() {
         {books && (
           <div className="flex items-center gap-3 border-b bg-background/95 px-3 py-1.5 backdrop-blur">
             <GroupByMenu value={view.group} onChange={changeGroup} />
+            <button
+              type="button"
+              aria-pressed={wishlist}
+              onClick={() => setView({ owned: wishlist ? 'all' : 'wishlist' })}
+              className={cn(
+                'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold',
+                wishlist ? 'bg-rose-500 text-white' : 'bg-muted hover:bg-muted/70',
+              )}
+            >
+              <Heart className={cn('size-4', wishlist && 'fill-current')} />
+              Wishlist
+            </button>
             <span className="text-xs text-muted-foreground">
               {grouped ? (
                 `${folderCount} ${byAuthor ? (folderCount === 1 ? 'author' : 'authors') : 'series'}`
