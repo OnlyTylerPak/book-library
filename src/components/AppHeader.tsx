@@ -1,20 +1,50 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 interface AppHeaderProps {
+  ref?: Ref<HTMLElement>
   left?: ReactNode
   title: ReactNode
   right?: ReactNode
+  /** Extra rows that stick with the header (search field, count line, filters). */
+  children?: ReactNode
 }
 
 /** Teal header bar, sticky at the top; respects the iPhone notch via safe-area padding. */
-export function AppHeader({ left, title, right }: AppHeaderProps) {
+export function AppHeader({ ref, left, title, right, children }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-20 bg-header text-header-foreground pt-[env(safe-area-inset-top)]">
-      <div className="flex h-12 items-center gap-2 px-3">
-        {left}
-        <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
-        {right}
+    <header ref={ref} className="sticky top-0 z-20">
+      <div className="bg-header text-header-foreground pt-[env(safe-area-inset-top)]">
+        <div className="flex h-12 items-center gap-1 px-3">
+          {left}
+          <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
+          {right}
+        </div>
       </div>
+      {children}
     </header>
+  )
+}
+
+export function HeaderButton({
+  label,
+  onClick,
+  active,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  active?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      onClick={onClick}
+      className="relative grid size-10 place-items-center rounded-full hover:bg-white/10 active:bg-white/20"
+    >
+      {children}
+    </button>
   )
 }

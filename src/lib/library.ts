@@ -1,0 +1,117 @@
+import { cleanIsbn, isbn10to13 } from './isbn'
+import { sortLetter, sortTitle } from './sortTitle'
+import type { BookFormat, BookWithSeries } from './types'
+
+export type SortKey = 'title' | 'author' | 'year' | 'added'
+export type OwnedFilter = 'all' | 'owned' | 'wishlist'
+export type ReadFilter = 'all' | 'read' | 'unread'
+
+export interface LibraryView {
+  q: string
+  sort: SortKey
+  owned: OwnedFilter
+  read: ReadFilter
+  format: BookFormat | ''
+}
+
+export const DEFAULT_VIEW: LibraryView = { q: '', sort: 'title', owned: 'all', read: 'all', format: '' }
+
+export interface Section {
+  /** Stable key, also the A–Z index letter for title/author sorts. */
+  key: string
+  /** Divider text; empty for the single unlabeled "recently added" section. */
+  label: string
+  books: BookWithSeries[]
+}
+
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+
+/** Case-insensitive match on title, author, series name and ISBN (dashes/spaces ignored, ISBN-10 accepted). */
+export function matchesSearch(book: BookWithSeries, q: string): boolean {
+  const query = q.trim().toLowerCase()
+  if (!query) return true
+
+  const text = [book.title, book.author, book.series?.name].filter(Boolean).join('\n').toLowerCase()
+  if (text.includes(query)) return true
+
+  if (!book.isbn) return false
+  const isbnQuery = cleanIsbn(query)
+  if (!/^[\dX]+$/.test(isbnQuery)) return false
+  const isbn = book.isbn.toUpperCase()
+  return isbn.includes(isbnQuery) || isbn === isbn10to13(isbnQuery)
+}
+
+export function applyFilters(books: BookWithSeries[], view: LibraryView): BookWithSeries[] {
+  return books.filter(
+    (b) =>
+      (view.owned === 'all' || b.owned === (view.owned === 'owned')) &&
+      (view.read === 'all' || b.read === (view.read === 'read')) &&
+      (!view.format || b.format === view.format) &&
+      matchesSearch(b, view.q),
+  )
+}
+
+export function isFiltered(view: LibraryView): boolean {
+  return view.owned !== 'all' || view.read !== 'all' || view.format !== ''
+}
+
+/** Surname particles that belong with the last name: "Ursula K. Le Guin" files under L. */
+const PARTICLES = new Set(['le', 'la', 'de', 'du', 'di', 'da', 'del', 'van', 'von', 'der', 'den', 'st.', 'mac'])
+
+/** "Rick Riordan" -> "riordan rick"; "Riordan, Rick" is kept as written. */
+function authorKey(author: string | null): string {
+  const a = (author ?? '').trim()
+  if (!a || a.includes(',')) return a.toLowerCase()
+  const parts = a.split(/\s+/)
+  let start = parts.length - 1
+  while (start > 1 && PARTICLES.has(parts[start - 1].toLowerCase())) start--
+  return [...parts.slice(start), ...parts.slice(0, start)].join(' ').toLowerCase()
+}
+
+function letterOf(key: string): string {
+  const c = key.charAt(0).toUpperCase()
+  return c >= 'A' && c <= 'Z' ? c : '#'
+}
+
+const byTitle = (a: BookWithSeries, b: BookWithSeries) =>
+  collator.compare(sortTitle(a.title), sortTitle(b.title)) || (a.year ?? 0) - (b.year ?? 0)
+
+/** Sort and group books into sections for the chosen sort. "#" and "No year" go last. */
+export function buildSections(books: BookWithSeries[], sort: SortKey): Section[] {
+  if (sort === 'added') {
+    const sorted = [...books].sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id)
+    return sorted.length ? [{ key: 'all', label: '', books: sorted }] : []
+  }
+
+  let sorted: BookWithSeries[]
+  let keyOf: (b: BookWithSeries) => string
+
+  if (sort === 'author') {
+    sorted = [...books].sort((a, b) => {
+      const ka = authorKey(a.author)
+      const kb = authorKey(b.author)
+      if (!ka !== !kb) return ka ? -1 : 1 // books with no author last
+      return collator.compare(ka, kb) || byTitle(a, b)
+    })
+    keyOf = (b) => (b.author ? letterOf(authorKey(b.author)) : '#')
+  } else if (sort === 'year') {
+    sorted = [...books].sort((a, b) => (b.year ?? -Infinity) - (a.year ?? -Infinity) || byTitle(a, b))
+    keyOf = (b) => (b.year ? String(b.year) : 'No year')
+  } else {
+    sorted = [...books].sort(byTitle)
+    keyOf = (b) => sortLetter(b.title)
+  }
+
+  const sections: Section[] = []
+  for (const book of sorted) {
+    const key = keyOf(book)
+    const last = sections.at(-1)
+    if (last?.key === key) last.books.push(book)
+    else sections.push({ key, label: key, books: [book] })
+  }
+
+  // "#" sorts first by character code; move it to the end like CLZ.
+  const hash = sections.findIndex((s) => s.key === '#')
+  if (hash >= 0) sections.push(...sections.splice(hash, 1))
+  return sections
+}
