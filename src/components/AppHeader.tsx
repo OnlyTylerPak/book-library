@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react'
+import { OfflineBanner } from '@/components/OfflineBanner'
 
 interface AppHeaderProps {
   ref?: Ref<HTMLElement>
@@ -20,6 +21,7 @@ export function AppHeader({ ref, left, title, right, children }: AppHeaderProps)
           {right}
         </div>
       </div>
+      <OfflineBanner />
       {children}
     </header>
   )

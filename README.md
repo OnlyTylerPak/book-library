@@ -27,6 +27,10 @@ npm run dev                  # http://localhost:5173
 3. Settings → Pages → Source: **GitHub Actions**.
 4. Push to `main`. The site appears at `https://<user>.github.io/<repo-name>/`. The base path comes from the repo name, so renaming the repo needs no code change.
 
+## Install on iPhone
+
+Open the site in Safari → Share → **Add to Home Screen**. It opens full screen like an app. After one visit with signal, the library, covers and search work offline; editing needs a connection. New deploys install in the background and apply on the next launch.
+
 ## Optional: Google Books API key
 
 ISBN lookup asks Google Books and Open Library. Without a key, Google's shared quota often runs out and lookups use Open Library alone. To add a key (free, 1,000 lookups a day):

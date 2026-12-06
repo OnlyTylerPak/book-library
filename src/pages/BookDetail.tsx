@@ -8,7 +8,7 @@ import { CoverImage } from '@/components/CoverImage'
 import { Menu } from '@/components/Menu'
 import { useBook, useDeleteBook, useUpdateBook } from '@/hooks/useBooks'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
-import { useSession } from '@/hooks/useSession'
+import { useCanWrite } from '@/hooks/useOnline'
 import { formatMoney, formatSeriesNumber } from '@/lib/format'
 import { coverUrl } from '@/lib/supabase'
 
@@ -16,7 +16,7 @@ export default function BookDetail() {
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const { book, isPending, error } = useBook(id)
-  const { session } = useSession()
+  const canWrite = useCanWrite()
   const update = useUpdateBook()
   const remove = useDeleteBook()
   const [deleted, setDeleted] = useState(false)
@@ -25,7 +25,7 @@ export default function BookDetail() {
   const header = <AppHeader left={<BackButton />} title="" />
 
   if (isPending || deleted) return header
-  if (error || !book) {
+  if (!book) {
     return (
       <>
         {header}
@@ -70,7 +70,7 @@ export default function BookDetail() {
 
         <article
           className={
-            session
+            canWrite
               ? 'flex flex-col gap-4 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4'
               : 'flex flex-col gap-4 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4'
           }
@@ -117,7 +117,7 @@ export default function BookDetail() {
             owned={book.owned}
             read={book.read}
             rating={book.rating}
-            onChange={session ? (patch) => update.mutate({ id: book.id, patch }) : undefined}
+            onChange={canWrite ? (patch) => update.mutate({ id: book.id, patch }) : undefined}
           />
           {writeError && (
             <p role="alert" className="-mt-2 text-sm text-destructive">
@@ -147,7 +147,7 @@ export default function BookDetail() {
         </article>
       </div>
 
-      {session && (
+      {canWrite && (
         <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[600px] border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           <div className="flex items-center gap-2 px-4 py-2">
             <Link

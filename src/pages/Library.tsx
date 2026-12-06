@@ -10,6 +10,7 @@ import { useBooks } from '@/hooks/useBooks'
 import { useElementHeight } from '@/hooks/useElementHeight'
 import { useLibraryView } from '@/hooks/useLibraryView'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
+import { useCanWrite } from '@/hooks/useOnline'
 import { useSession } from '@/hooks/useSession'
 import { applyFilters, buildSections, isFiltered } from '@/lib/library'
 import { supabase } from '@/lib/supabase'
@@ -17,6 +18,7 @@ import { supabase } from '@/lib/supabase'
 export default function Library() {
   const { data: books, error, isPending } = useBooks()
   const { session } = useSession()
+  const canWrite = useCanWrite()
   const navigate = useNavigate()
   const [view, setView] = useLibraryView()
   const [searchOpen, setSearchOpen] = useState(view.q !== '')
@@ -111,7 +113,7 @@ export default function Library() {
 
       <main className="pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {isPending && <p className="p-4 text-muted-foreground">Loading…</p>}
-        {error && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
+        {error && !books && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
         {books && books.length === 0 && <p className="p-4 text-muted-foreground">No books yet.</p>}
         {books && books.length > 0 && filtered.length === 0 && (
           <p className="p-4 text-muted-foreground">No books match.</p>
@@ -142,7 +144,7 @@ export default function Library() {
         <LetterIndex letters={sections.map((s) => s.key)} top={headerHeight} onSelect={jumpTo} />
       )}
 
-      {session && (
+      {canWrite && (
         <Link
           to="/book/new"
           aria-label="Add book"

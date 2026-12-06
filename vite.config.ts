@@ -2,15 +2,72 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // GitHub Pages serves the site under /<repo-name>/. The deploy workflow sets
 // BASE_PATH from the repo name, so renaming the repo needs no code change.
 // Local dev runs at the root.
 const base = process.env.BASE_PATH ?? '/'
 
+const year = 60 * 60 * 24 * 365
+
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      // New deploys install in the background and take over on the next launch.
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'Book Library',
+        short_name: 'Books',
+        description: 'Personal book library tracker',
+        display: 'standalone',
+        orientation: 'portrait',
+        theme_color: '#0f766e',
+        background_color: '#ffffff',
+        start_url: base,
+        scope: base,
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // App shell: every built file, so the app opens with no connection.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            // Covers in Supabase Storage. File names change whenever a cover changes, so cache-first is safe.
+            urlPattern: ({ url }) =>
+              url.hostname.endsWith('.supabase.co') && url.pathname.startsWith('/storage/v1/object/public/covers/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'covers',
+              expiration: { maxEntries: 2000, maxAgeSeconds: year },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Covers linked by URL (Open Library, Google Books) when a download was blocked.
+            urlPattern: ({ url }) =>
+              ['covers.openlibrary.org', 'books.google.com', 'books.googleusercontent.com'].includes(url.hostname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'external-covers',
+              expiration: { maxEntries: 500, maxAgeSeconds: year },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+    }),
+  ],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },

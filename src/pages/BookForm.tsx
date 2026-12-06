@@ -7,6 +7,7 @@ import { BookActions } from '@/components/BookActions'
 import { CoverImage } from '@/components/CoverImage'
 import { Button, Field, Input, TagInput, inputClass } from '@/components/form'
 import { booksKey, seriesKey, useBook, useBooks, useSeriesList } from '@/hooks/useBooks'
+import { useOnline } from '@/hooks/useOnline'
 import {
   DuplicateIsbnError,
   EMPTY_FORM,
@@ -67,6 +68,7 @@ function BookFormInner({ existing }: { existing?: BookWithSeries }) {
   const [lookupNote, setLookupNote] = useState<{ text: string; error?: boolean } | null>(null)
   const [coverNote, setCoverNote] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const online = useOnline()
 
   const set = <K extends keyof BookFormValues>(key: K, v: BookFormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: v }))
@@ -235,7 +237,7 @@ function BookFormInner({ existing }: { existing?: BookWithSeries }) {
           <button
             type="submit"
             form="book-form"
-            disabled={!!busy}
+            disabled={!!busy || !online}
             className="rounded-md px-3 py-1.5 text-base font-semibold hover:bg-white/10 disabled:opacity-50"
           >
             {busy === 'saving' ? 'Saving…' : 'Save'}
@@ -249,6 +251,11 @@ function BookFormInner({ existing }: { existing?: BookWithSeries }) {
         noValidate
         className="flex flex-col gap-4 p-4 pb-[calc(2rem+env(safe-area-inset-bottom))]"
       >
+        {!online && (
+          <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+            You're offline. Changes can be saved once you're back online.
+          </p>
+        )}
         {duplicate && (
           <div role="alert" className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
             <strong>You already own this.</strong>{' '}
@@ -286,7 +293,7 @@ function BookFormInner({ existing }: { existing?: BookWithSeries }) {
                 }}
                 onBlur={() => setDuplicate(findDuplicate(values.isbn))}
               />
-              <Button variant="outline" disabled={!!busy || !values.isbn.trim()} onClick={lookup} className="shrink-0">
+              <Button variant="outline" disabled={!!busy || !online || !values.isbn.trim()} onClick={lookup} className="shrink-0">
                 <ScanSearch className="size-4" />
                 {busy === 'lookup' ? 'Looking…' : 'Look up'}
               </Button>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed square: iOS and Android round the corners themselves. Art stays inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#0d9488"/>
+  <rect x="146" y="150" width="54" height="212" rx="8" fill="#ffffff"/>
+  <rect x="146" y="184" width="54" height="10" fill="#0d9488" opacity="0.35"/>
+  <rect x="146" y="318" width="54" height="10" fill="#0d9488" opacity="0.35"/>
+  <rect x="212" y="118" width="54" height="244" rx="8" fill="#ccfbf1"/>
+  <rect x="212" y="152" width="54" height="10" fill="#0d9488" opacity="0.35"/>
+  <rect x="212" y="318" width="54" height="10" fill="#0d9488" opacity="0.35"/>
+  <g transform="rotate(14 286 362)">
+    <rect x="286" y="146" width="54" height="216" rx="8" fill="#ffffff"/>
+    <rect x="286" y="180" width="54" height="10" fill="#0d9488" opacity="0.35"/>
+    <rect x="286" y="318" width="54" height="10" fill="#0d9488" opacity="0.35"/>
+  </g>
+  <rect x="124" y="362" width="264" height="18" rx="9" fill="#ffffff"/>
+</svg>

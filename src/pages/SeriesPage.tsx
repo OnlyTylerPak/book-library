@@ -17,8 +17,8 @@ export default function SeriesPage() {
     <>
       <AppHeader left={<BackButton />} title="Series" />
       {isPending && <p className="p-4 text-muted-foreground">Loading…</p>}
-      {error && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
-      {!isPending && !error && books.length === 0 && (
+      {error && !books.length && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
+      {!isPending && !(error && !books.length) && books.length === 0 && (
         <p className="p-4 text-muted-foreground">
           No books in this series.{' '}
           <Link to="/" className="font-medium text-primary">

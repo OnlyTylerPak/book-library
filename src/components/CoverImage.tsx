@@ -32,6 +32,9 @@ export function CoverImage({ title, coverPath, className, letterClassName }: Cov
   return (
     <img
       src={src}
+      // Supabase allows CORS; requesting covers that way lets the service worker cache them as
+      // normal responses (opaque ones count ~7 MB each against storage quota in Chrome).
+      crossOrigin={src.includes('.supabase.co/') ? 'anonymous' : undefined}
       alt=""
       loading="lazy"
       decoding="async"
