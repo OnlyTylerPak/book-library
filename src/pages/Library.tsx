@@ -1,6 +1,6 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { MoreVertical, Plus, ScanBarcode, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { MoreVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
 import { LetterIndex } from '@/components/LetterIndex'
@@ -9,7 +9,6 @@ import { SplitView } from '@/components/SplitView'
 import { SeriesFolders } from '@/components/SeriesFolders'
 import { ViewOptions } from '@/components/ViewOptions'
 import { useBooks } from '@/hooks/useBooks'
-import { useBookLink } from '@/hooks/useDesktop'
 import { useElementHeight } from '@/hooks/useElementHeight'
 import { useLibraryView } from '@/hooks/useLibraryView'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
@@ -19,14 +18,10 @@ import { applyFilters, buildSections, buildSeriesSections, isFiltered } from '@/
 import { supabase } from '@/lib/supabase'
 import { normalizeIsbn } from '@/lib/bookForm'
 
-const BarcodeScanner = lazy(() => import('@/components/BarcodeScanner'))
-
 export default function Library() {
   const { data: books, error, isPending } = useBooks()
   const { session } = useSession()
   const canWrite = useCanWrite()
-  const navigate = useNavigate()
-  const { linkTo } = useBookLink()
   const [view, setView] = useLibraryView()
   const [searchOpen, setSearchOpen] = useState(view.q !== '')
   const [optionsOpen, setOptionsOpen] = useState(false)
@@ -48,20 +43,6 @@ export default function Library() {
     if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - headerHeight })
   }
 
-  // Scanning a book in a store: open it if it's in the library, otherwise search for its ISBN,
-  // which shows "not in your library" (with Add when signed in). Works offline from the saved copy.
-  const [scanning, setScanning] = useState(false)
-  const onScanned = (isbn: string) => {
-    setScanning(false)
-    const owned = books?.find((b) => b.isbn === isbn)
-    if (owned) {
-      const link = linkTo(owned.id)
-      return navigate(link.to, { replace: link.replace })
-    }
-    setSearchOpen(true)
-    setView({ q: isbn })
-  }
-
   const toggleSearch = () => {
     if (searchOpen) setView({ q: '' })
     setSearchOpen(!searchOpen)
@@ -74,9 +55,6 @@ export default function Library() {
         title="Book Library"
         right={
           <>
-            <HeaderButton label="Scan barcode" onClick={() => setScanning(true)}>
-              <ScanBarcode className="size-5" />
-            </HeaderButton>
             <HeaderButton label="Search" active={searchOpen} onClick={toggleSearch}>
               <Search className="size-5" />
             </HeaderButton>
@@ -180,12 +158,6 @@ export default function Library() {
 
       {showIndex && (
         <LetterIndex letters={indexLetters} top={headerHeight} onSelect={jumpTo} />
-      )}
-
-      {scanning && (
-        <Suspense fallback={<div className="fixed inset-0 z-50 bg-black" />}>
-          <BarcodeScanner onDetected={onScanned} onClose={() => setScanning(false)} />
-        </Suspense>
       )}
 
       {canWrite && (

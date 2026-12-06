@@ -29,7 +29,7 @@ npm run dev                  # http://localhost:5173
 
 ## Install on iPhone
 
-The barcode button in the library header scans a book's ISBN with the camera: it opens the book if you own it, or says it isn't in your library (works offline). The **+** screen also scans, then looks the book up to add. The first scan asks for camera access.
+The **+** screen scans a book's ISBN with the camera: it says if you already own it, or looks it up to add. The first scan asks for camera access. Offline, type an ISBN into the library search to check whether you own it.
 
 Open the site in Safari → Share → **Add to Home Screen**. It opens full screen like an app. After one visit with signal, the library, covers and search work offline; editing needs a connection. New deploys install in the background and apply on the next launch.
 
