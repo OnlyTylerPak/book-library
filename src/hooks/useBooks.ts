@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { deleteCoverFile } from '@/lib/covers'
 import { supabase } from '@/lib/supabase'
-import type { BookWithSeries } from '@/lib/types'
+import type { Book, BookWithSeries, Series } from '@/lib/types'
 
 export const booksKey = ['books'] as const
+export const seriesKey = ['series'] as const
 
 /** The whole library in one query, with series names joined. Sorting happens client-side. */
 export function useBooks() {
@@ -32,4 +34,61 @@ export function useSeriesBooks(seriesId: number) {
         (a.series_number ?? Infinity) - (b.series_number ?? Infinity) || a.title.localeCompare(b.title),
     )
   return { ...query, books, name: books[0]?.series?.name }
+}
+
+/** All series names, for the series picker on the form. */
+export function useSeriesList() {
+  return useQuery({
+    queryKey: seriesKey,
+    queryFn: async (): Promise<Series[]> => {
+      const { data, error } = await supabase.from('series').select('*').order('name')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/**
+ * Row-level security makes a signed-out UPDATE or DELETE match zero rows instead of
+ * erroring, so writes ask for the affected ids back and treat "none" as a failure.
+ */
+export function assertWritten(rows: unknown[] | null) {
+  if (!rows?.length) throw new Error('Not saved. You may be signed out; sign in from the library menu.')
+}
+
+type BookPatch = Partial<Pick<Book, 'owned' | 'read' | 'rating'>>
+
+/** Owned/read/rating toggles: the screen updates instantly and rolls back if the save fails. */
+export function useUpdateBook() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: number; patch: BookPatch }) => {
+      const { data, error } = await supabase.from('books').update(patch).eq('id', id).select('id')
+      if (error) throw error
+      assertWritten(data)
+    },
+    onMutate: async ({ id, patch }) => {
+      await qc.cancelQueries({ queryKey: booksKey })
+      const previous = qc.getQueryData<BookWithSeries[]>(booksKey)
+      qc.setQueryData<BookWithSeries[]>(booksKey, (old) => old?.map((b) => (b.id === id ? { ...b, ...patch } : b)))
+      return { previous }
+    },
+    onError: (_error, _vars, context) => qc.setQueryData(booksKey, context?.previous),
+    onSettled: () => qc.invalidateQueries({ queryKey: booksKey }),
+  })
+}
+
+export function useDeleteBook() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (book: Book) => {
+      const { data, error } = await supabase.from('books').delete().eq('id', book.id).select('id')
+      if (error) throw error
+      assertWritten(data)
+      await deleteCoverFile(book.cover_path)
+    },
+    onSuccess: (_data, book) =>
+      qc.setQueryData<BookWithSeries[]>(booksKey, (old) => old?.filter((b) => b.id !== book.id)),
+    onSettled: () => qc.invalidateQueries({ queryKey: booksKey }),
+  })
 }

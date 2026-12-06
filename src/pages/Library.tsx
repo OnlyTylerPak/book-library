@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Plus, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { MoreVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
 import { LetterIndex } from '@/components/LetterIndex'
+import { Menu } from '@/components/Menu'
 import { ViewOptions } from '@/components/ViewOptions'
 import { useBooks } from '@/hooks/useBooks'
 import { useElementHeight } from '@/hooks/useElementHeight'
@@ -11,10 +12,12 @@ import { useLibraryView } from '@/hooks/useLibraryView'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { useSession } from '@/hooks/useSession'
 import { applyFilters, buildSections, isFiltered } from '@/lib/library'
+import { supabase } from '@/lib/supabase'
 
 export default function Library() {
   const { data: books, error, isPending } = useBooks()
   const { session } = useSession()
+  const navigate = useNavigate()
   const [view, setView] = useLibraryView()
   const [searchOpen, setSearchOpen] = useState(view.q !== '')
   const [optionsOpen, setOptionsOpen] = useState(false)
@@ -53,6 +56,19 @@ export default function Library() {
                 <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-amber-400" aria-hidden />
               )}
             </HeaderButton>
+            <Menu
+              label="Menu"
+              icon={<MoreVertical className="size-5" />}
+              triggerClassName="grid size-10 place-items-center rounded-full hover:bg-white/10 active:bg-white/20"
+              items={
+                session
+                  ? [
+                      { label: `Signed in as ${session.user.email}`, note: true },
+                      { label: 'Sign out', onSelect: () => supabase.auth.signOut() },
+                    ]
+                  : [{ label: 'Sign in to edit', onSelect: () => navigate('/login') }]
+              }
+            />
           </>
         }
       >

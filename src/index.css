@@ -87,6 +87,10 @@
   html {
     color-scheme: light dark;
   }
+  /* Suggestion lists (series, genres) without Chrome's dropdown arrow. */
+  input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;

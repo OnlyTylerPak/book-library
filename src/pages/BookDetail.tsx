@@ -1,22 +1,30 @@
-import { Barcode } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Barcode, MoreHorizontal, Pencil } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AppHeader } from '@/components/AppHeader'
 import { BackButton } from '@/components/BackButton'
 import { BookActions } from '@/components/BookActions'
 import { CoverImage } from '@/components/CoverImage'
-import { useBook } from '@/hooks/useBooks'
+import { Menu } from '@/components/Menu'
+import { useBook, useDeleteBook, useUpdateBook } from '@/hooks/useBooks'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
+import { useSession } from '@/hooks/useSession'
 import { formatMoney, formatSeriesNumber } from '@/lib/format'
 import { coverUrl } from '@/lib/supabase'
 
 export default function BookDetail() {
   const id = Number(useParams().id)
+  const navigate = useNavigate()
   const { book, isPending, error } = useBook(id)
+  const { session } = useSession()
+  const update = useUpdateBook()
+  const remove = useDeleteBook()
+  const [deleted, setDeleted] = useState(false)
   useScrollMemory(`book-${id}`, !!book)
 
   const header = <AppHeader left={<BackButton />} title="" />
 
-  if (isPending) return header
+  if (isPending || deleted) return header
   if (error || !book) {
     return (
       <>
@@ -35,6 +43,17 @@ export default function BookDetail() {
   const publisherLine = [book.publisher, book.year && `(${book.year})`].filter(Boolean).join(' ')
   const value = formatMoney(book.value)
   const bg = coverUrl(book.cover_path)
+  const writeError = update.error ?? remove.error
+
+  const confirmDelete = () => {
+    if (!window.confirm(`Delete "${book.title}"? This can't be undone.`)) return
+    remove.mutate(book, {
+      onSuccess: () => {
+        setDeleted(true)
+        navigate('/', { replace: true })
+      },
+    })
+  }
 
   return (
     <>
@@ -49,7 +68,13 @@ export default function BookDetail() {
           />
         )}
 
-        <article className="flex flex-col gap-4 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
+        <article
+          className={
+            session
+              ? 'flex flex-col gap-4 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4'
+              : 'flex flex-col gap-4 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4'
+          }
+        >
           <div>
             {book.series_id && book.series && (
               <Link to={`/series/${book.series_id}`} className="text-sm font-bold hover:underline">
@@ -88,7 +113,17 @@ export default function BookDetail() {
             </dl>
           </div>
 
-          <BookActions owned={book.owned} read={book.read} rating={book.rating} />
+          <BookActions
+            owned={book.owned}
+            read={book.read}
+            rating={book.rating}
+            onChange={session ? (patch) => update.mutate({ id: book.id, patch }) : undefined}
+          />
+          {writeError && (
+            <p role="alert" className="-mt-2 text-sm text-destructive">
+              {writeError.message}
+            </p>
+          )}
 
           {book.plot && (
             <section>
@@ -111,6 +146,27 @@ export default function BookDetail() {
           )}
         </article>
       </div>
+
+      {session && (
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[600px] border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+          <div className="flex items-center gap-2 px-4 py-2">
+            <Link
+              to={`/book/${book.id}/edit`}
+              className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary text-base font-medium text-primary-foreground active:scale-[0.98]"
+            >
+              <Pencil className="size-4" />
+              Edit
+            </Link>
+            <Menu
+              label="More actions"
+              above
+              icon={<MoreHorizontal className="size-5" />}
+              triggerClassName="grid size-10 place-items-center rounded-md border hover:bg-muted"
+              items={[{ label: remove.isPending ? 'Deleting…' : 'Delete book', destructive: true, onSelect: confirmDelete }]}
+            />
+          </div>
+        </div>
+      )}
     </>
   )
 }
