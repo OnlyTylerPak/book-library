@@ -8,6 +8,7 @@ import { ViewOptions } from '@/components/ViewOptions'
 import { useBooks } from '@/hooks/useBooks'
 import { useElementHeight } from '@/hooks/useElementHeight'
 import { useLibraryView } from '@/hooks/useLibraryView'
+import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { useSession } from '@/hooks/useSession'
 import { applyFilters, buildSections, isFiltered } from '@/lib/library'
 
@@ -20,6 +21,7 @@ export default function Library() {
 
   const headerRef = useRef<HTMLElement>(null)
   const headerHeight = useElementHeight(headerRef)
+  useScrollMemory('library', !!books)
 
   const filtered = useMemo(() => applyFilters(books ?? [], view), [books, view])
   const sections = useMemo(() => buildSections(filtered, view.sort), [filtered, view.sort])
