@@ -49,17 +49,22 @@ export function SeriesFolders({ sections, allCount, noneCount, top, onShowAll, p
   )
 }
 
-function FolderRow({
+export function FolderRow({
   label,
   count,
   to,
   as,
   onClick,
   progress,
+  active,
+  className,
 }: {
+  className?: string
   label: string
   count: number
   progress?: SeriesProgress | null
+  /** The open folder in the desktop sidebar. */
+  active?: boolean
   to?: string
   as?: 'button'
   onClick?: () => void
@@ -85,10 +90,14 @@ function FolderRow({
       </span>
     </>
   )
-  const cls = cn('flex w-full items-center gap-3 py-3 pl-3 pr-9 text-left hover:bg-muted/50 active:bg-muted')
+  const cls = cn(
+    'flex w-full items-center gap-3 py-3 pl-3 pr-9 text-left hover:bg-muted/50 active:bg-muted',
+    active && 'bg-primary/15 hover:bg-primary/20',
+    className,
+  )
   if (as === 'button') {
     return (
-      <button type="button" onClick={onClick} className={cls}>
+      <button type="button" onClick={onClick} aria-current={active ? 'true' : undefined} className={cls}>
         {body}
       </button>
     )

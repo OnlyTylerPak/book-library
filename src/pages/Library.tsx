@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { MoreVertical, Plus, Search, SlidersHorizontal, X } from 'lucide-react'
 import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
@@ -8,16 +8,19 @@ import { LetterIndex } from '@/components/LetterIndex'
 import { Menu } from '@/components/Menu'
 import { SplitView } from '@/components/SplitView'
 import { RefreshButton } from '@/components/RefreshButton'
+import { SeriesContents } from '@/components/SeriesContents'
 import { SeriesFolders } from '@/components/SeriesFolders'
+import { SeriesSidebar, type Folder } from '@/components/SeriesSidebar'
 import { ViewOptions } from '@/components/ViewOptions'
 import { useBooks, useSeriesList } from '@/hooks/useBooks'
 import { seriesProgress } from '@/lib/seriesProgress'
+import { useIsDesktop } from '@/hooks/useDesktop'
 import { useElementHeight } from '@/hooks/useElementHeight'
 import { useLibraryView } from '@/hooks/useLibraryView'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { useCanWrite } from '@/hooks/useOnline'
 import { useSession } from '@/hooks/useSession'
-import { applyFilters, buildSections, buildSeriesSections, isFiltered } from '@/lib/library'
+import { applyFilters, booksInSeries, buildSections, buildSeriesSections, isFiltered } from '@/lib/library'
 import { supabase } from '@/lib/supabase'
 import { normalizeIsbn } from '@/lib/bookForm'
 import { versionLabel } from '@/lib/version'
@@ -38,11 +41,36 @@ export default function Library() {
   const filtered = useMemo(() => applyFilters(books ?? [], view), [books, view])
   const bySeries = view.group === 'series'
   const shelf = view.layout === 'shelf'
-  const sections = useMemo(() => (bySeries ? [] : buildSections(filtered, view.sort)), [bySeries, filtered, view.sort])
+  // Desktop + group by series: CLZ-style browser, a folder sidebar beside the open folder's books.
+  const browse = useIsDesktop() && bySeries
+  const [params, setParams] = useSearchParams()
+  const folderParam = params.get('folder')
+  const folder: Folder = folderParam === 'none' ? 'none' : Number(folderParam) || 'all'
+  const setFolder = (f: Folder) => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (f === 'all') next.delete('folder')
+        else next.set('folder', String(f))
+        return next
+      },
+      { replace: true },
+    )
+    window.scrollTo(0, 0)
+  }
+
+  // Books by A–Z section: ungrouped, or the [All Books] folder of the desktop browser.
+  const showSections = !bySeries || (browse && folder === 'all')
+  const sections = useMemo(() => (showSections ? buildSections(filtered, view.sort) : []), [showSections, filtered, view.sort])
   const seriesSections = useMemo(() => (bySeries ? buildSeriesSections(filtered) : []), [bySeries, filtered])
   const seriesCount = seriesSections.reduce((n, s) => n + s.groups.length, 0)
-  const showIndex = bySeries || view.sort === 'title' || view.sort === 'author'
-  const indexLetters = bySeries ? seriesSections.map((s) => s.key) : sections.map((s) => s.key)
+  const folderList = bySeries && !browse
+  const showIndex = folderList || (showSections && (view.sort === 'title' || view.sort === 'author'))
+  const indexLetters = folderList ? seriesSections.map((s) => s.key) : sections.map((s) => s.key)
+  const progressFor = (id: number) => {
+    const total = allSeries?.find((s) => s.id === id)?.total_books
+    return total && books ? seriesProgress(books, id, total) : null
+  }
 
   const jumpTo = (key: string) => {
     const el = document.getElementById(`section-${key}`)
@@ -54,8 +82,41 @@ export default function Library() {
     setSearchOpen(!searchOpen)
   }
 
+  const booksView = (
+    <>
+      {shelf && sections.length > 0 && (
+        <Bookshelf
+          books={sections.flatMap((s) => s.books)}
+          anchors={new Map(sections.map((s) => [s.books[0].id, `section-${s.key}`]))}
+          className={showIndex ? 'pr-7' : undefined}
+        />
+      )}
+
+      {!shelf &&
+        sections.map((section) => (
+          <section key={section.key} id={`section-${section.key}`} aria-label={section.label || undefined}>
+            {section.label && (
+              <h2
+                style={{ top: headerHeight }}
+                className="sticky z-10 border-b bg-muted px-3 py-0.5 text-sm font-bold text-primary"
+              >
+                {section.label}
+              </h2>
+            )}
+            <ul className="divide-y">
+              {section.books.map((book) => (
+                <li key={book.id}>
+                  <BookRow book={book} className={showIndex ? 'pr-8' : undefined} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+    </>
+  )
+
   return (
-    <SplitView wide={shelf}>
+    <SplitView wide={shelf || browse}>
       <AppHeader
         ref={headerRef}
         title="Book Library"
@@ -127,54 +188,50 @@ export default function Library() {
         )}
       </AppHeader>
 
-      <main className={shelf && !bySeries ? undefined : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'}>
+      <main className={shelf ? undefined : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'}>
         {isPending && <p className="p-4 text-muted-foreground">Loading…</p>}
         {error && !books && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
         {books && books.length === 0 && <p className="p-4 text-muted-foreground">No books yet.</p>}
         {books && books.length > 0 && filtered.length === 0 && <NoMatch q={view.q} canWrite={canWrite} />}
 
-        {bySeries && filtered.length > 0 && (
+        {folderList && filtered.length > 0 && (
           <SeriesFolders
             sections={seriesSections}
             allCount={filtered.length}
             noneCount={filtered.filter((b) => b.series_id === null).length}
             top={headerHeight}
             onShowAll={() => setView({ group: 'none' })}
-            progressFor={(id) => {
-              const total = allSeries?.find((s) => s.id === id)?.total_books
-              return total && books ? seriesProgress(books, id, total) : null
-            }}
+            progressFor={progressFor}
           />
         )}
 
-        {shelf && !bySeries && sections.length > 0 && (
-          <Bookshelf
-            books={sections.flatMap((s) => s.books)}
-            anchors={new Map(sections.map((s) => [s.books[0].id, `section-${s.key}`]))}
-            className={showIndex ? 'pr-7' : undefined}
-          />
-        )}
-
-        {!shelf &&
-          sections.map((section) => (
-            <section key={section.key} id={`section-${section.key}`} aria-label={section.label || undefined}>
-              {section.label && (
-                <h2
-                  style={{ top: headerHeight }}
-                  className="sticky z-10 border-b bg-muted px-3 py-0.5 text-sm font-bold text-primary"
-                >
-                  {section.label}
-                </h2>
+        {browse && filtered.length > 0 && (
+          <div className="flex items-start">
+            <SeriesSidebar
+              sections={seriesSections}
+              allCount={filtered.length}
+              noneCount={filtered.filter((b) => b.series_id === null).length}
+              selected={folder}
+              onSelect={setFolder}
+              progressFor={progressFor}
+              top={headerHeight}
+            />
+            <div className="min-w-0 flex-1">
+              {folder === 'all' ? (
+                booksView
+              ) : (
+                <SeriesContents
+                  seriesId={folder === 'none' ? null : folder}
+                  {...booksInSeries(filtered, folder === 'none' ? null : folder)}
+                  shelf={shelf}
+                />
               )}
-              <ul className="divide-y">
-                {section.books.map((book) => (
-                  <li key={book.id}>
-                    <BookRow book={book} className={showIndex ? 'pr-8' : undefined} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+            </div>
+          </div>
+        )}
+
+        {!bySeries && booksView}
+
       </main>
 
       {showIndex && (

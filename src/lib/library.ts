@@ -173,3 +173,25 @@ export function buildSeriesSections(filtered: BookWithSeries[]): SeriesSection[]
   if (hash >= 0) sections.push(...sections.splice(hash, 1))
   return sections
 }
+
+const titleOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+
+/**
+ * A series' books from `books`, ordered by their number in it; unnumbered ones last. A book is
+ * in a series as its main series or as its sub-series; `numberIn` gives its number in this one.
+ * `seriesId` null means books in no series (the "[None]" folder), ordered by title.
+ */
+export function booksInSeries(books: BookWithSeries[], seriesId: number | null) {
+  const numberIn = (b: BookWithSeries) => (b.series_id === seriesId ? b.series_number : b.subseries_number)
+  const list = books
+    .filter((b) => b.series_id === seriesId || (seriesId !== null && b.subseries_id === seriesId))
+    .sort((a, b) =>
+      seriesId === null
+        ? titleOrder.compare(sortTitle(a.title), sortTitle(b.title))
+        : (numberIn(a) ?? Infinity) - (numberIn(b) ?? Infinity) || a.title.localeCompare(b.title),
+    )
+  const first = list[0]
+  const name =
+    seriesId === null ? 'Books not in a series' : first?.series_id === seriesId ? first.series?.name : first?.subseries?.name
+  return { books: list, name, numberIn }
+}

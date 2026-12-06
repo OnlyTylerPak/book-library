@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { deleteCoverFile } from '@/lib/covers'
-import { sortTitle } from '@/lib/sortTitle'
+import { booksInSeries } from '@/lib/library'
 import { useSession } from './useSession'
 import { supabase } from '@/lib/supabase'
 import type { Book, BookWithSeries, Series } from '@/lib/types'
@@ -50,33 +50,11 @@ export function useBook(id: number) {
   return { ...query, book: query.data?.find((b) => b.id === id) }
 }
 
-/**
- * A series' books (from the cached library), ordered by their number in it; unnumbered ones
- * last. A book is in a series as its main series or as its sub-series; `numberIn` gives the
- * book's number in this one. `seriesId` null means books in no series (the "[None]" folder),
- * ordered by title.
- */
+/** A series' books from the cached library, in series order (see booksInSeries). */
 export function useSeriesBooks(seriesId: number | null) {
   const query = useBooks()
-  const numberIn = (b: Book) => (b.series_id === seriesId ? b.series_number : b.subseries_number)
-  const books = (query.data ?? [])
-    .filter((b) => b.series_id === seriesId || (seriesId !== null && b.subseries_id === seriesId))
-    .sort((a, b) =>
-      seriesId === null
-        ? titleCollator.compare(sortTitle(a.title), sortTitle(b.title))
-        : (numberIn(a) ?? Infinity) - (numberIn(b) ?? Infinity) || a.title.localeCompare(b.title),
-    )
-  const first = books[0]
-  const name =
-    seriesId === null
-      ? 'Books not in a series'
-      : first?.series_id === seriesId
-        ? first.series?.name
-        : first?.subseries?.name
-  return { ...query, books, name, numberIn }
+  return { ...query, ...booksInSeries(query.data ?? [], seriesId) }
 }
-
-const titleCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 
 /** All series names, for the series picker on the form. */
 export function useSeriesList() {
