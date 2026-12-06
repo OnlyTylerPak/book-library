@@ -62,16 +62,7 @@ export function ViewOptions({ view, onChange }: { view: LibraryView; onChange: (
           { value: 'shelf', label: 'Shelf' },
         ]}
       />
-      <ChipGroup
-        label="Group by"
-        value={view.group}
-        onChange={(group) => onChange({ group })}
-        options={[
-          { value: 'none', label: 'None' },
-          { value: 'series', label: 'Series' },
-        ]}
-      />
-      {/* Series folders are always A–Z by series name, so book sorting only applies ungrouped. */}
+      {/* Folders are always A–Z by name, so book sorting only applies without folders. */}
       {view.group === 'none' && (
         <ChipGroup
           label="Sort by"

@@ -1,24 +1,27 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Folder } from 'lucide-react'
-import type { SeriesSection } from '@/lib/library'
+import type { FolderGroup, FolderSection } from '@/lib/library'
 import type { SeriesProgress } from '@/lib/seriesProgress'
 import { cn } from '@/lib/utils'
 
-interface SeriesFoldersProps {
-  sections: SeriesSection[]
-  /** Books passing the current search/filters, and how many of those have no series. */
+interface FolderListProps {
+  sections: FolderSection[]
+  /** Books passing the current search/filters, and how many of those are in no folder. */
   allCount: number
   noneCount: number
+  /** Where [None] and each folder open (the series or author page). */
+  noneHref: string
+  hrefFor: (group: FolderGroup) => string
   /** Sticky divider offset (the header height). */
   top: number
   onShowAll: () => void
   /** Progress for a series with a total set (shown as 6/7, or a check when complete). */
-  progressFor?: (id: number) => SeriesProgress | null
+  progressFor?: (group: FolderGroup) => SeriesProgress | null
 }
 
-/** CLZ-style "group by series" list: [All Books], [None], then series folders in A–Z sections. */
-export function SeriesFolders({ sections, allCount, noneCount, top, onShowAll, progressFor }: SeriesFoldersProps) {
+/** CLZ-style folder list (phone): [All Books], [None], then series or author folders in A–Z sections. */
+export function FolderList({ sections, allCount, noneCount, noneHref, hrefFor, top, onShowAll, progressFor }: FolderListProps) {
   return (
     <>
       <ul className="divide-y border-b">
@@ -27,7 +30,7 @@ export function SeriesFolders({ sections, allCount, noneCount, top, onShowAll, p
         </li>
         {noneCount > 0 && (
           <li>
-            <FolderRow to="/series/none" label="[None]" count={noneCount} />
+            <FolderRow to={noneHref} label="[None]" count={noneCount} />
           </li>
         )}
       </ul>
@@ -38,8 +41,8 @@ export function SeriesFolders({ sections, allCount, noneCount, top, onShowAll, p
           </h2>
           <ul className="divide-y">
             {section.groups.map((g) => (
-              <li key={g.id}>
-                <FolderRow to={`/series/${g.id}`} label={g.name} count={g.count} progress={progressFor?.(g.id)} />
+              <li key={g.key}>
+                <FolderRow to={hrefFor(g)} label={g.name} count={g.count} progress={progressFor?.(g)} />
               </li>
             ))}
           </ul>

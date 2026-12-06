@@ -5,7 +5,7 @@ import type { BookFormat, BookWithSeries } from './types'
 export type SortKey = 'title' | 'author' | 'year' | 'added'
 export type OwnedFilter = 'all' | 'owned' | 'wishlist'
 export type ReadFilter = 'all' | 'read' | 'unread'
-export type GroupBy = 'none' | 'series'
+export type GroupBy = 'none' | 'series' | 'author'
 export type Layout = 'list' | 'shelf'
 
 export interface LibraryView {
@@ -129,42 +129,29 @@ export function buildSections(books: BookWithSeries[], sort: SortKey): Section[]
   return sections
 }
 
-/** One folder row in the "group by series" view. */
-export interface SeriesGroup {
-  id: number
-  name: string
-  /** Books in this series that pass the current search and filters. */
-  count: number
-}
-
-export interface SeriesSection {
-  key: string
-  groups: SeriesGroup[]
-}
-
 /**
- * Series folders for the already-filtered books, in A–Z sections by series name (ignoring a
- * leading The/A/An). A series appears only if at least one of its books passed the filters,
- * so searching "riordan" lists the Riordan series, and Wishlist counts only wishlist books.
+ * One folder row when grouping by series or author. `key` identifies it in the URL:
+ * "s:12" for a series, "a:Rick Riordan" for an author.
  */
-export function buildSeriesSections(filtered: BookWithSeries[]): SeriesSection[] {
-  const byId = new Map<number, SeriesGroup>()
-  const add = (id: number | null, series: { name: string } | null | undefined) => {
-    if (id === null || id === undefined || !series) return
-    const g = byId.get(id)
-    if (g) g.count++
-    else byId.set(id, { id, name: series.name, count: 1 })
-  }
-  // A book with a sub-series is in both folders, like it is on both series pages.
-  for (const b of filtered) {
-    add(b.series_id, b.series)
-    add(b.subseries_id, b.subseries)
-  }
-  const groups = [...byId.values()].sort((a, b) => collator.compare(sortTitle(a.name), sortTitle(b.name)))
+export interface FolderGroup {
+  key: string
+  name: string
+  /** Books in this folder that pass the current search and filters. */
+  count: number
+  /** Set for series folders. */
+  seriesId?: number
+}
 
-  const sections: SeriesSection[] = []
+export interface FolderSection {
+  /** A–Z letter. */
+  key: string
+  groups: FolderGroup[]
+}
+
+function toSections(groups: FolderGroup[], letter: (g: FolderGroup) => string): FolderSection[] {
+  const sections: FolderSection[] = []
   for (const g of groups) {
-    const key = sortLetter(g.name)
+    const key = letter(g)
     const last = sections.at(-1)
     if (last?.key === key) last.groups.push(g)
     else sections.push({ key, groups: [g] })
@@ -172,6 +159,59 @@ export function buildSeriesSections(filtered: BookWithSeries[]): SeriesSection[]
   const hash = sections.findIndex((s) => s.key === '#')
   if (hash >= 0) sections.push(...sections.splice(hash, 1))
   return sections
+}
+
+/**
+ * Series folders for the already-filtered books, in A–Z sections by series name (ignoring a
+ * leading The/A/An). A series appears only if at least one of its books passed the filters,
+ * so searching "riordan" lists the Riordan series, and Wishlist counts only wishlist books.
+ */
+export function buildSeriesSections(filtered: BookWithSeries[]): FolderSection[] {
+  const byId = new Map<number, FolderGroup>()
+  const add = (id: number | null, series: { name: string } | null | undefined) => {
+    if (id === null || id === undefined || !series) return
+    const g = byId.get(id)
+    if (g) g.count++
+    else byId.set(id, { key: `s:${id}`, seriesId: id, name: series.name, count: 1 })
+  }
+  // A book with a sub-series is in both folders, like it is on both series pages.
+  for (const b of filtered) {
+    add(b.series_id, b.series)
+    add(b.subseries_id, b.subseries)
+  }
+  const groups = [...byId.values()].sort((a, b) => collator.compare(sortTitle(a.name), sortTitle(b.name)))
+  return toSections(groups, (g) => sortLetter(g.name))
+}
+
+/** Author folders for the already-filtered books, A–Z by last name (like the Author sort). */
+export function buildAuthorSections(filtered: BookWithSeries[]): FolderSection[] {
+  const byName = new Map<string, FolderGroup>()
+  for (const b of filtered) {
+    const name = b.author?.trim()
+    if (!name) continue
+    const g = byName.get(name)
+    if (g) g.count++
+    else byName.set(name, { key: `a:${name}`, name, count: 1 })
+  }
+  const groups = [...byName.values()].sort((a, b) => collator.compare(authorKey(a.name), authorKey(b.name)))
+  return toSections(groups, (g) => letterOf(authorKey(g.name)))
+}
+
+/**
+ * An author's books from `books`: series books first (by series name, then number), then the
+ * rest by title. `author` null means books with no author.
+ */
+export function booksByAuthor(books: BookWithSeries[], author: string | null) {
+  const list = books
+    .filter((b) => (author === null ? !b.author?.trim() : b.author?.trim() === author))
+    .sort((a, b) => {
+      const sa = a.series?.name
+      const sb = b.series?.name
+      if (!sa !== !sb) return sa ? -1 : 1
+      if (sa && sb && sa !== sb) return collator.compare(sortTitle(sa), sortTitle(sb))
+      return (a.series_number ?? Infinity) - (b.series_number ?? Infinity) || byTitle(a, b)
+    })
+  return { books: list, name: author ?? 'Books with no author' }
 }
 
 const titleOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })

@@ -10,7 +10,7 @@ function pick<T extends string>(value: string | null, allowed: readonly T[], fal
 // Group-by and layout are lasting preferences (like CLZ's folder and view settings), so they're
 // also remembered on this device and used whenever the URL doesn't say. Storage can be
 // unavailable; that's fine.
-const GROUPS: readonly GroupBy[] = ['none', 'series']
+const GROUPS: readonly GroupBy[] = ['none', 'series', 'author']
 const LAYOUTS: readonly Layout[] = ['list', 'shelf']
 const STORED = { group: 'library-group', layout: 'library-layout' } as const
 

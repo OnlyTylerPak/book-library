@@ -8,6 +8,7 @@ import { useIsDesktop } from '@/hooks/useDesktop'
 import { cn } from '@/lib/utils'
 import BookDetail from '@/pages/BookDetail'
 import Library from '@/pages/Library'
+import AuthorPage from '@/pages/AuthorPage'
 import SeriesPage from '@/pages/SeriesPage'
 
 // Loaded on first use (and precached by the service worker for offline).
@@ -39,6 +40,7 @@ export default function App() {
               <Route path="/book/:id" element={<BookRoute />} />
               <Route path="/book/:id/edit" element={<BookForm />} />
               <Route path="/series/:id" element={<SeriesPage />} />
+              <Route path="/author/:name" element={<AuthorPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
@@ -52,7 +54,7 @@ export default function App() {
 function Shell({ children }: { children: ReactNode }) {
   const desktop = useIsDesktop()
   const { pathname } = useLocation()
-  const wide = desktop && (pathname === '/' || pathname.startsWith('/series/'))
+  const wide = desktop && (pathname === '/' || pathname.startsWith('/series/') || pathname.startsWith('/author/'))
   return (
     <div className={cn('mx-auto min-h-dvh bg-background sm:border-x', wide ? 'max-w-none' : 'max-w-[600px]')}>
       {children}

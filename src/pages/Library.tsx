@@ -9,8 +9,10 @@ import { Menu } from '@/components/Menu'
 import { SplitView } from '@/components/SplitView'
 import { RefreshButton } from '@/components/RefreshButton'
 import { SeriesContents } from '@/components/SeriesContents'
-import { SeriesFolders } from '@/components/SeriesFolders'
-import { SeriesSidebar, type Folder } from '@/components/SeriesSidebar'
+import { AuthorContents } from '@/components/AuthorContents'
+import { FolderList } from '@/components/FolderList'
+import { FolderSidebar, type Folder } from '@/components/FolderSidebar'
+import { GroupByMenu } from '@/components/GroupByMenu'
 import { ViewOptions } from '@/components/ViewOptions'
 import { useBooks, useSeriesList } from '@/hooks/useBooks'
 import { seriesProgress } from '@/lib/seriesProgress'
@@ -20,7 +22,17 @@ import { useLibraryView } from '@/hooks/useLibraryView'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { useCanWrite } from '@/hooks/useOnline'
 import { useSession } from '@/hooks/useSession'
-import { applyFilters, booksInSeries, buildSections, buildSeriesSections, isFiltered } from '@/lib/library'
+import {
+  applyFilters,
+  booksByAuthor,
+  booksInSeries,
+  buildAuthorSections,
+  buildSections,
+  buildSeriesSections,
+  isFiltered,
+  type FolderGroup,
+} from '@/lib/library'
+import { authorPath } from '@/lib/routes'
 import { supabase } from '@/lib/supabase'
 import { normalizeIsbn } from '@/lib/bookForm'
 import { versionLabel } from '@/lib/version'
@@ -39,37 +51,46 @@ export default function Library() {
   useScrollMemory('library', !!books)
 
   const filtered = useMemo(() => applyFilters(books ?? [], view), [books, view])
-  const bySeries = view.group === 'series'
+  const grouped = view.group !== 'none'
+  const byAuthor = view.group === 'author'
   const shelf = view.layout === 'shelf'
-  // Desktop + group by series: CLZ-style browser, a folder sidebar beside the open folder's books.
-  const browse = useIsDesktop() && bySeries
+  // Desktop with folders: CLZ-style browser, a folder sidebar beside the open folder's books.
+  // On a phone the folders are a list, and each opens its series or author page.
+  const browse = useIsDesktop() && grouped
+  const folderList = grouped && !browse
   const [params, setParams] = useSearchParams()
-  const folderParam = params.get('folder')
-  const folder: Folder = folderParam === 'none' ? 'none' : Number(folderParam) || 'all'
+  const folder: Folder = params.get('folder') || 'all'
   const setFolder = (f: Folder) => {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
         if (f === 'all') next.delete('folder')
-        else next.set('folder', String(f))
+        else next.set('folder', f)
         return next
       },
       { replace: true },
     )
     window.scrollTo(0, 0)
   }
+  const changeGroup = (group: typeof view.group) => {
+    if (group !== view.group) setFolder('all')
+    setView({ group })
+  }
 
-  // Books by A–Z section: ungrouped, or the [All Books] folder of the desktop browser.
-  const showSections = !bySeries || (browse && folder === 'all')
+  // Books by A–Z section: without folders, or the [All Books] folder of the desktop browser.
+  const showSections = !grouped || (browse && folder === 'all')
   const sections = useMemo(() => (showSections ? buildSections(filtered, view.sort) : []), [showSections, filtered, view.sort])
-  const seriesSections = useMemo(() => (bySeries ? buildSeriesSections(filtered) : []), [bySeries, filtered])
-  const seriesCount = seriesSections.reduce((n, s) => n + s.groups.length, 0)
-  const folderList = bySeries && !browse
+  const folderSections = useMemo(
+    () => (byAuthor ? buildAuthorSections(filtered) : grouped ? buildSeriesSections(filtered) : []),
+    [byAuthor, grouped, filtered],
+  )
+  const folderCount = folderSections.reduce((n, s) => n + s.groups.length, 0)
+  const noneCount = filtered.filter((b) => (byAuthor ? !b.author?.trim() : b.series_id === null)).length
   const showIndex = folderList || (showSections && (view.sort === 'title' || view.sort === 'author'))
-  const indexLetters = folderList ? seriesSections.map((s) => s.key) : sections.map((s) => s.key)
-  const progressFor = (id: number) => {
-    const total = allSeries?.find((s) => s.id === id)?.total_books
-    return total && books ? seriesProgress(books, id, total) : null
+  const indexLetters = folderList ? folderSections.map((s) => s.key) : sections.map((s) => s.key)
+  const progressFor = (g: FolderGroup) => {
+    const total = g.seriesId ? allSeries?.find((s) => s.id === g.seriesId)?.total_books : null
+    return total && books && g.seriesId ? seriesProgress(books, g.seriesId, total) : null
   }
 
   const jumpTo = (key: string) => {
@@ -114,6 +135,17 @@ export default function Library() {
         ))}
     </>
   )
+
+  // The desktop browser's open folder: a series (or books in none), or an author (or no author).
+  const openFolder = () => {
+    if (byAuthor) {
+      const author = folder === 'none' ? null : folder.replace(/^a:/, '')
+      const { books: list, name } = booksByAuthor(filtered, author)
+      return <AuthorContents name={name} books={list} shelf={shelf} />
+    }
+    const seriesId = folder === 'none' ? null : Number(folder.replace(/^s:/, '')) || null
+    return <SeriesContents seriesId={seriesId} {...booksInSeries(filtered, seriesId)} shelf={shelf} />
+  }
 
   return (
     <SplitView wide={shelf || browse}>
@@ -175,15 +207,18 @@ export default function Library() {
         )}
         {optionsOpen && <ViewOptions view={view} onChange={setView} />}
         {books && (
-          <div className="border-b bg-background/95 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-            {bySeries ? (
-              `${seriesCount} series`
-            ) : (
-              <>
-                {filtered.length} {filtered.length === 1 ? 'book' : 'books'}
-                {filtered.length !== books.length && ` of ${books.length}`}
-              </>
-            )}
+          <div className="flex items-center gap-3 border-b bg-background/95 px-3 py-1.5 backdrop-blur">
+            <GroupByMenu value={view.group} onChange={changeGroup} />
+            <span className="text-xs text-muted-foreground">
+              {grouped ? (
+                `${folderCount} ${byAuthor ? (folderCount === 1 ? 'author' : 'authors') : 'series'}`
+              ) : (
+                <>
+                  {filtered.length} {filtered.length === 1 ? 'book' : 'books'}
+                  {filtered.length !== books.length && ` of ${books.length}`}
+                </>
+              )}
+            </span>
           </div>
         )}
       </AppHeader>
@@ -195,42 +230,35 @@ export default function Library() {
         {books && books.length > 0 && filtered.length === 0 && <NoMatch q={view.q} canWrite={canWrite} />}
 
         {folderList && filtered.length > 0 && (
-          <SeriesFolders
-            sections={seriesSections}
+          <FolderList
+            sections={folderSections}
             allCount={filtered.length}
-            noneCount={filtered.filter((b) => b.series_id === null).length}
+            noneCount={noneCount}
+            noneHref={byAuthor ? authorPath(null) : '/series/none'}
+            hrefFor={(g) => (g.seriesId ? `/series/${g.seriesId}` : authorPath(g.name))}
             top={headerHeight}
-            onShowAll={() => setView({ group: 'none' })}
+            onShowAll={() => changeGroup('none')}
             progressFor={progressFor}
           />
         )}
 
         {browse && filtered.length > 0 && (
           <div className="flex items-start">
-            <SeriesSidebar
-              sections={seriesSections}
+            <FolderSidebar
+              noun={byAuthor ? 'authors' : 'series'}
+              sections={folderSections}
               allCount={filtered.length}
-              noneCount={filtered.filter((b) => b.series_id === null).length}
+              noneCount={noneCount}
               selected={folder}
               onSelect={setFolder}
               progressFor={progressFor}
               top={headerHeight}
             />
-            <div className="min-w-0 flex-1">
-              {folder === 'all' ? (
-                booksView
-              ) : (
-                <SeriesContents
-                  seriesId={folder === 'none' ? null : folder}
-                  {...booksInSeries(filtered, folder === 'none' ? null : folder)}
-                  shelf={shelf}
-                />
-              )}
-            </div>
+            <div className="min-w-0 flex-1">{folder === 'all' ? booksView : openFolder()}</div>
           </div>
         )}
 
-        {!bySeries && booksView}
+        {!grouped && booksView}
 
       </main>
 
