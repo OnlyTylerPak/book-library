@@ -1,0 +1,64 @@
+-- Book Library schema. Paste into the Supabase SQL Editor and run once.
+-- The app never runs migrations; this file is the record of what the database should look like.
+
+-- Series ---------------------------------------------------------------
+create table if not exists public.series (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  name        text not null unique
+);
+
+-- Books ----------------------------------------------------------------
+create table if not exists public.books (
+  id             bigint generated always as identity primary key,
+  created_at     timestamptz not null default now(),
+  title          text not null,
+  author         text,
+  series_id      bigint references public.series(id) on delete set null,
+  series_number  numeric,
+  publisher      text,
+  year           int,
+  isbn           text unique,
+  format         text check (format in ('Hardcover', 'Paperback', 'Mass market', 'Ebook', 'Audiobook')),
+  pages          int,
+  value          numeric(8,2),
+  cover_path     text,
+  plot           text,
+  genres         text[] not null default '{}',
+  owned          boolean not null default true,
+  read           boolean not null default false,
+  rating         smallint not null default 0 check (rating between 0 and 5)
+);
+
+create index if not exists books_series_id_idx on public.books (series_id);
+
+-- Row-level security -----------------------------------------------------
+-- Anyone can read; only a signed-in user can write.
+-- To make the library private, change both "read" policies to `to authenticated`.
+alter table public.series enable row level security;
+alter table public.books  enable row level security;
+
+drop policy if exists "series read"  on public.series;
+drop policy if exists "series write" on public.series;
+drop policy if exists "books read"   on public.books;
+drop policy if exists "books write"  on public.books;
+
+create policy "series read"  on public.series for select using (true);
+create policy "series write" on public.series for all to authenticated using (true) with check (true);
+create policy "books read"   on public.books  for select using (true);
+create policy "books write"  on public.books  for all to authenticated using (true) with check (true);
+
+-- Cover storage ----------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('covers', 'covers', true)
+on conflict (id) do nothing;
+
+drop policy if exists "covers read"   on storage.objects;
+drop policy if exists "covers insert" on storage.objects;
+drop policy if exists "covers update" on storage.objects;
+drop policy if exists "covers delete" on storage.objects;
+
+create policy "covers read"   on storage.objects for select using (bucket_id = 'covers');
+create policy "covers insert" on storage.objects for insert to authenticated with check (bucket_id = 'covers');
+create policy "covers update" on storage.objects for update to authenticated using (bucket_id = 'covers');
+create policy "covers delete" on storage.objects for delete to authenticated using (bucket_id = 'covers');

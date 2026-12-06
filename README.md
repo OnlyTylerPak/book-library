@@ -1,0 +1,34 @@
+# Book Library
+
+A personal book library tracker: a mobile-first React app on GitHub Pages, with Supabase for the database, sign-in and cover storage.
+
+## One-time setup
+
+**Supabase**
+
+1. Create a free project at supabase.com.
+2. SQL Editor → paste [supabase/schema.sql](supabase/schema.sql) → Run. This creates the `books` and `series` tables, row-level security and the public `covers` bucket.
+3. Authentication → Users → Add user (your email and a password).
+4. Authentication → Sign In / Providers → turn off **Allow new users to sign up**.
+5. Project Settings → API: copy the Project URL and the `anon` public key.
+
+**Local**
+
+```sh
+cp .env.example .env.local   # then paste the URL and anon key
+npm install
+npm run dev                  # http://localhost:5173
+```
+
+**GitHub**
+
+1. Push this repo to GitHub (public, so the free plan can use Pages).
+2. Settings → Secrets and variables → Actions → add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. Settings → Pages → Source: **GitHub Actions**.
+4. Push to `main`. The site appears at `https://<user>.github.io/<repo-name>/`. The base path comes from the repo name, so renaming the repo needs no code change.
+
+## Keep-alive
+
+Supabase pauses free projects after a week without activity. The `Keep Supabase awake` workflow pings the database every 3 days.
+
+GitHub turns off scheduled workflows in a public repo after 60 days with no commits. If the app ever shows as paused, open the Actions tab, re-enable the workflow and run it by hand (then restore the project in Supabase if needed).

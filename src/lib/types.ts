@@ -1,0 +1,41 @@
+export type BookFormat = 'Hardcover' | 'Paperback' | 'Mass market' | 'Ebook' | 'Audiobook'
+
+export const BOOK_FORMATS: BookFormat[] = [
+  'Hardcover',
+  'Paperback',
+  'Mass market',
+  'Ebook',
+  'Audiobook',
+]
+
+export interface Series {
+  id: number
+  created_at: string
+  name: string
+}
+
+export interface Book {
+  id: number
+  created_at: string
+  title: string
+  author: string | null
+  series_id: number | null
+  series_number: number | null
+  publisher: string | null
+  year: number | null
+  isbn: string | null
+  format: BookFormat | null
+  pages: number | null
+  value: number | null
+  cover_path: string | null
+  plot: string | null
+  genres: string[]
+  owned: boolean
+  read: boolean
+  rating: number
+}
+
+/** A book as loaded for the library: with its series name joined. */
+export interface BookWithSeries extends Book {
+  series: Pick<Series, 'name'> | null
+}
