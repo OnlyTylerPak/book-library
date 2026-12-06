@@ -28,6 +28,8 @@ export type CoverChange =
   | { kind: 'keep' }
   | { kind: 'remove' }
   | { kind: 'new'; jpeg: Blob; preview: string }
+  /** A cover the browser may not download (CORS): stored as a full URL in cover_path. */
+  | { kind: 'url'; url: string }
 
 export const EMPTY_FORM: BookFormValues = {
   title: '',
@@ -176,6 +178,9 @@ export async function saveBook(opts: {
     const path = await uploadCover(cover.jpeg, row.isbn ?? `book-${id}`)
     await setCoverPath(id, path)
     if (oldPath && oldPath !== path) await deleteCoverFile(oldPath)
+  } else if (cover.kind === 'url') {
+    await setCoverPath(id, cover.url)
+    if (oldPath && oldPath !== cover.url) await deleteCoverFile(oldPath)
   } else if (cover.kind === 'remove' && oldPath) {
     await setCoverPath(id, null)
     await deleteCoverFile(oldPath)

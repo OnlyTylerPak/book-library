@@ -27,6 +27,14 @@ npm run dev                  # http://localhost:5173
 3. Settings → Pages → Source: **GitHub Actions**.
 4. Push to `main`. The site appears at `https://<user>.github.io/<repo-name>/`. The base path comes from the repo name, so renaming the repo needs no code change.
 
+## Optional: Google Books API key
+
+ISBN lookup asks Google Books and Open Library. Without a key, Google's shared quota often runs out and lookups use Open Library alone. To add a key (free, 1,000 lookups a day):
+
+1. In Google Cloud Console, create a project, enable **Books API**, and create an **API key**.
+2. Restrict the key: API restrictions → Books API; Website restrictions → `https://<user>.github.io/*` and `http://localhost:5173/*`.
+3. Put it in `.env.local` as `VITE_GOOGLE_BOOKS_API_KEY`, and add the same repository secret on GitHub.
+
 ## Keep-alive
 
 Supabase pauses free projects after a week without activity. The `Keep Supabase awake` workflow pings the database every 3 days.

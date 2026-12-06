@@ -16,9 +16,16 @@ async function decode(blob: Blob): Promise<{ source: CanvasImageSource; width: n
   }
 }
 
-/** Resize to at most `maxHeight` px tall and encode as JPEG (~50–100 KB for a cover). */
-export async function resizeToJpeg(blob: Blob, maxHeight = 600, quality = 0.8): Promise<Blob> {
+/**
+ * Resize to at most `maxHeight` px tall and encode as JPEG (~50–100 KB for a cover).
+ * `minHeight` rejects tiny placeholder images some cover services return.
+ */
+export async function resizeToJpeg(
+  blob: Blob,
+  { maxHeight = 600, quality = 0.8, minHeight = 0 } = {},
+): Promise<Blob> {
   const { source, width, height } = await decode(blob)
+  if (height < minHeight) throw new Error('Image too small')
   const scale = Math.min(1, maxHeight / height)
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(width * scale)
