@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import type { ReactNode } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { CoverMaintenance } from '@/components/CoverMaintenance'
+import { LiveLibrary } from '@/components/LiveLibrary'
 import { RequireAuth } from '@/components/RequireAuth'
 import { useIsDesktop } from '@/hooks/useDesktop'
 import { cn } from '@/lib/utils'
@@ -28,6 +29,7 @@ export default function App() {
               element={
                 <RequireAuth>
                   <CoverMaintenance />
+                  <LiveLibrary />
                   <Outlet />
                 </RequireAuth>
               }

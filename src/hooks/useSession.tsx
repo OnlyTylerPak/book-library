@@ -20,13 +20,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }))
+    // supabase-js also reports SIGNED_IN each time the app returns to the screen; only a
+    // different user (a real sign-in) needs the library reloaded.
+    let userId: string | undefined
+    supabase.auth.getSession().then(({ data }) => {
+      userId ??= data.session?.user.id
+      setState({ session: data.session, loading: false })
+    })
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setState({ session, loading: false })
       // The library is private: signing out removes the saved copy from this device
       // (memory and IndexedDB), and signing in fetches it fresh.
       if (event === 'SIGNED_OUT') qc.clear()
-      if (event === 'SIGNED_IN') qc.invalidateQueries()
+      if (event === 'SIGNED_IN' && session?.user.id !== userId) qc.invalidateQueries()
+      userId = session?.user.id
     })
     return () => data.subscription.unsubscribe()
   }, [qc])

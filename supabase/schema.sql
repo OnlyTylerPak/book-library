@@ -64,3 +64,8 @@ create policy "covers read"   on storage.objects for select to authenticated usi
 create policy "covers insert" on storage.objects for insert to authenticated with check (bucket_id = 'covers');
 create policy "covers update" on storage.objects for update to authenticated using (bucket_id = 'covers');
 create policy "covers delete" on storage.objects for delete to authenticated using (bucket_id = 'covers');
+
+-- Live updates -----------------------------------------------------------
+-- Changes are pushed to open apps (row-level security still applies). Errors if run twice;
+-- that's harmless.
+alter publication supabase_realtime add table public.books, public.series;

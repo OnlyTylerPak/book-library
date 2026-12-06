@@ -18,6 +18,8 @@ export function useBooks() {
   return useQuery({
     queryKey: booksKey,
     enabled: !!session,
+    // Coming back to the app always checks for changes made on another device.
+    refetchOnWindowFocus: 'always',
     queryFn: async (): Promise<BookWithSeries[]> => {
       const { data, error } = await supabase.from('books').select('*, series(name)')
       if (error) throw error
@@ -56,6 +58,7 @@ export function useSeriesList() {
   return useQuery({
     queryKey: seriesKey,
     enabled: !!session,
+    refetchOnWindowFocus: 'always',
     queryFn: async (): Promise<Series[]> => {
       const { data, error } = await supabase.from('series').select('*').order('name')
       if (error) throw error
