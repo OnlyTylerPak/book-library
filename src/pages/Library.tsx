@@ -5,9 +5,11 @@ import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BookRow } from '@/components/BookRow'
 import { LetterIndex } from '@/components/LetterIndex'
 import { Menu } from '@/components/Menu'
+import { SplitView } from '@/components/SplitView'
 import { SeriesFolders } from '@/components/SeriesFolders'
 import { ViewOptions } from '@/components/ViewOptions'
 import { useBooks } from '@/hooks/useBooks'
+import { useBookLink } from '@/hooks/useDesktop'
 import { useElementHeight } from '@/hooks/useElementHeight'
 import { useLibraryView } from '@/hooks/useLibraryView'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
@@ -24,6 +26,7 @@ export default function Library() {
   const { session } = useSession()
   const canWrite = useCanWrite()
   const navigate = useNavigate()
+  const { linkTo } = useBookLink()
   const [view, setView] = useLibraryView()
   const [searchOpen, setSearchOpen] = useState(view.q !== '')
   const [optionsOpen, setOptionsOpen] = useState(false)
@@ -51,7 +54,10 @@ export default function Library() {
   const onScanned = (isbn: string) => {
     setScanning(false)
     const owned = books?.find((b) => b.isbn === isbn)
-    if (owned) return navigate(`/book/${owned.id}`)
+    if (owned) {
+      const link = linkTo(owned.id)
+      return navigate(link.to, { replace: link.replace })
+    }
     setSearchOpen(true)
     setView({ q: isbn })
   }
@@ -62,7 +68,7 @@ export default function Library() {
   }
 
   return (
-    <>
+    <SplitView>
       <AppHeader
         ref={headerRef}
         title="Book Library"
@@ -186,12 +192,12 @@ export default function Library() {
         <Link
           to="/book/new"
           aria-label="Add book"
-          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-[max(2.5rem,calc((100vw_-_600px)/2_+_2.5rem))] z-20 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95"
+          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-[max(2.5rem,calc((100vw_-_600px)/2_+_2.5rem))] z-20 lg:right-auto lg:left-[calc(var(--list-right)-6rem)] grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95"
         >
           <Plus className="size-7" />
         </Link>
       )}
-    </>
+    </SplitView>
   )
 }
 

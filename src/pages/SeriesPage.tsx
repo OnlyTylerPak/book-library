@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { AppHeader } from '@/components/AppHeader'
 import { BackButton } from '@/components/BackButton'
+import { SplitView } from '@/components/SplitView'
 import { BookRow } from '@/components/BookRow'
 import { useSeriesBooks } from '@/hooks/useBooks'
 import { useScrollMemory } from '@/hooks/useScrollMemory'
@@ -17,7 +18,7 @@ export default function SeriesPage() {
   const owned = books.filter((b) => b.owned).length
 
   return (
-    <>
+    <SplitView>
       <AppHeader left={<BackButton />} title={none ? 'No series' : 'Series'} />
       {isPending && <p className="p-4 text-muted-foreground">Loading…</p>}
       {error && !books.length && <p className="p-4 text-destructive">Could not load books: {error.message}</p>}
@@ -57,6 +58,6 @@ export default function SeriesPage() {
           </ul>
         </>
       )}
-    </>
+    </SplitView>
   )
 }

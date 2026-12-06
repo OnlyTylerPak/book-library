@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { CoverImage } from '@/components/CoverImage'
+import { useBookLink } from '@/hooks/useDesktop'
 import { StatusIcons } from '@/components/StatusIcons'
 import { formatMoney, formatSeriesLine } from '@/lib/format'
 import type { BookWithSeries } from '@/lib/types'
@@ -13,15 +14,22 @@ interface BookRowProps {
   className?: string
 }
 
-/** CLZ-style row: cover, title + year, author, "Book N in the … Series", "Format | $value" with owned/read icons. Opens the detail screen. */
+/** CLZ-style row: cover, title + year, author, "Book N in the … Series", "Format | $value" with owned/read icons. Opens the detail screen (on desktop, beside the list). */
 export function BookRow({ book, prefix, className }: BookRowProps) {
   const meta = [book.format, formatMoney(book.value)].filter(Boolean).join(' | ')
   const seriesLine = formatSeriesLine(book.series?.name, book.series_number)
+  const { linkTo, selected } = useBookLink()
+  const link = linkTo(book.id)
 
   return (
     <Link
-      to={`/book/${book.id}`}
-      className={cn('flex items-center gap-3 px-3 py-1.5 hover:bg-muted/50 active:bg-muted', className)}
+      to={link.to}
+      replace={link.replace}
+      aria-current={selected === book.id ? 'true' : undefined}
+      className={cn(
+        'flex items-center gap-3 px-3 py-1.5 hover:bg-muted/50 active:bg-muted aria-[current]:bg-primary/15',
+        className,
+      )}
     >
       {prefix}
       <CoverImage title={book.title} coverPath={book.cover_path} className="h-[72px] w-12 shrink-0" />

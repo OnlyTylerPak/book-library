@@ -8,10 +8,12 @@ interface AppHeaderProps {
   right?: ReactNode
   /** Extra rows that stick with the header (search field, count line, filters). */
   children?: ReactNode
+  /** The offline banner; off for the desktop detail pane, since the list column already shows it. */
+  banner?: boolean
 }
 
 /** Teal header bar, sticky at the top; respects the iPhone notch via safe-area padding. */
-export function AppHeader({ ref, left, title, right, children }: AppHeaderProps) {
+export function AppHeader({ ref, left, title, right, children, banner = true }: AppHeaderProps) {
   return (
     <header ref={ref} className="sticky top-0 z-20">
       <div className="bg-header text-header-foreground pt-[env(safe-area-inset-top)]">
@@ -21,7 +23,7 @@ export function AppHeader({ ref, left, title, right, children }: AppHeaderProps)
           {right}
         </div>
       </div>
-      <OfflineBanner />
+      {banner && <OfflineBanner />}
       {children}
     </header>
   )

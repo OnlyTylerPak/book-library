@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Barcode, MoreHorizontal, Pencil } from 'lucide-react'
+import { Barcode, MoreHorizontal, Pencil, X } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AppHeader } from '@/components/AppHeader'
+import { AppHeader, HeaderButton } from '@/components/AppHeader'
 import { BackButton } from '@/components/BackButton'
 import { BookActions } from '@/components/BookActions'
 import { CoverImage } from '@/components/CoverImage'
@@ -11,18 +11,40 @@ import { useScrollMemory } from '@/hooks/useScrollMemory'
 import { useCanWrite } from '@/hooks/useOnline'
 import { formatMoney, formatSeriesNumber } from '@/lib/format'
 import { coverUrl } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 
-export default function BookDetail() {
-  const id = Number(useParams().id)
+interface BookDetailProps {
+  /** Set when shown in the desktop pane beside the list; otherwise the id comes from the URL. */
+  id?: number
+  /** Desktop pane: clears the selection (close button, and after a delete). */
+  onClose?: () => void
+}
+
+export default function BookDetail({ id: paneId, onClose }: BookDetailProps) {
+  const params = useParams()
+  const pane = paneId !== undefined
+  const id = paneId ?? Number(params.id)
   const navigate = useNavigate()
   const { book, isPending, error } = useBook(id)
   const canWrite = useCanWrite()
   const update = useUpdateBook()
   const remove = useDeleteBook()
   const [deleted, setDeleted] = useState(false)
-  useScrollMemory(`book-${id}`, !!book)
+  useScrollMemory(`book-${id}`, !pane && !!book)
 
-  const header = <AppHeader left={<BackButton />} title="" />
+  const header = pane ? (
+    <AppHeader
+      title=""
+      banner={false}
+      right={
+        <HeaderButton label="Close" onClick={() => onClose?.()}>
+          <X className="size-5" />
+        </HeaderButton>
+      }
+    />
+  ) : (
+    <AppHeader left={<BackButton />} title="" />
+  )
 
   if (isPending || deleted) return header
   if (!book) {
@@ -50,7 +72,8 @@ export default function BookDetail() {
     remove.mutate(book, {
       onSuccess: () => {
         setDeleted(true)
-        navigate('/', { replace: true })
+        if (onClose) onClose()
+        else navigate('/', { replace: true })
       },
     })
   }
@@ -58,7 +81,7 @@ export default function BookDetail() {
   return (
     <>
       {header}
-      <div className="relative isolate overflow-hidden">
+      <div className={cn('relative isolate overflow-hidden', pane && 'flex-1')}>
         {/* Faint blurred copy of the cover behind the page, like CLZ. An <img> with the same
             crossOrigin as CoverImage, not a CSS background: a CSS url() makes a no-CORS request
             whose "opaque" response could be cached and then break the cover everywhere. */}
@@ -73,15 +96,18 @@ export default function BookDetail() {
         )}
 
         <article
-          className={
-            canWrite
-              ? 'flex flex-col gap-4 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4'
-              : 'flex flex-col gap-4 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4'
-          }
+          className={cn(
+            'flex flex-col gap-4 px-4 pt-4',
+            pane
+              ? 'mx-auto max-w-2xl pb-8'
+              : canWrite
+                ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+                : 'pb-[calc(2rem+env(safe-area-inset-bottom))]',
+          )}
         >
           <div>
             {book.series_id && book.series && (
-              <Link to={`/series/${book.series_id}`} className="text-sm font-bold hover:underline">
+              <Link to={pane ? `/series/${book.series_id}?book=${book.id}` : `/series/${book.series_id}`} className="text-sm font-bold hover:underline">
                 {book.series.name}
                 {seriesNumber && ` #${seriesNumber}`}
               </Link>
@@ -91,7 +117,7 @@ export default function BookDetail() {
           </div>
 
           <div className="flex gap-4">
-            <div className="w-2/5 shrink-0">
+            <div className={cn('w-2/5 shrink-0', pane && 'max-w-56')}>
               <CoverImage
                 title={book.title}
                 coverPath={book.cover_path}
@@ -152,8 +178,14 @@ export default function BookDetail() {
       </div>
 
       {canWrite && (
-        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[600px] border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-          <div className="flex items-center gap-2 px-4 py-2">
+        <div
+          className={
+            pane
+              ? 'sticky bottom-0 z-20 border-t bg-background/95 backdrop-blur'
+              : 'fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[600px] border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur'
+          }
+        >
+          <div className={cn('flex items-center gap-2 px-4 py-2', pane && 'mx-auto max-w-2xl')}>
             <Link
               to={`/book/${book.id}/edit`}
               className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary text-base font-medium text-primary-foreground active:scale-[0.98]"

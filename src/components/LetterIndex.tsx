@@ -30,7 +30,7 @@ export function LetterIndex({ letters, top, onSelect }: LetterIndexProps) {
     <nav
       aria-label="Jump to letter"
       style={{ top }}
-      className="fixed bottom-[env(safe-area-inset-bottom)] right-[max(0px,calc((100vw_-_600px)/2))] z-10 flex w-7 touch-none select-none flex-col items-center justify-center"
+      className="fixed bottom-[env(safe-area-inset-bottom)] right-[max(0px,calc((100vw_-_600px)/2))] lg:right-auto lg:left-[calc(var(--list-right)-1.75rem)] z-10 flex w-7 touch-none select-none flex-col items-center justify-center"
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
         current.current = null
