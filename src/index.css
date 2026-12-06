@@ -53,12 +53,11 @@
   }
 }
 
-/* Desktop split view: app width, list column width, and where the list column ends
+/* Desktop split view (full width): list column width, and where the list column ends
    (for the letter strip and + button, which are fixed to the viewport). */
 :root {
-  --app-max: 1280px;
   --list-w: 420px;
-  --list-right: calc(max(0px, (100vw - var(--app-max)) / 2) + var(--list-w));
+  --list-right: var(--list-w);
 }
 
 @theme inline {

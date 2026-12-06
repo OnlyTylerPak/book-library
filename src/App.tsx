@@ -52,7 +52,7 @@ function Shell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const wide = desktop && (pathname === '/' || pathname.startsWith('/series/'))
   return (
-    <div className={cn('mx-auto min-h-dvh bg-background sm:border-x', wide ? 'max-w-[var(--app-max)]' : 'max-w-[600px]')}>
+    <div className={cn('mx-auto min-h-dvh bg-background sm:border-x', wide ? 'max-w-none' : 'max-w-[600px]')}>
       {children}
     </div>
   )
