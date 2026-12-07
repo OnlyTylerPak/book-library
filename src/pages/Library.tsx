@@ -51,7 +51,12 @@ export default function Library() {
   const headerHeight = useElementHeight(headerRef)
   useScrollMemory('library', !!books)
 
-  const filtered = useMemo(() => applyFilters(books ?? [], view), [books, view])
+  // The shelf shows what you own; wishlist books appear there only when viewing the wishlist.
+  const shelfHidesWishlist = view.layout === 'shelf' && view.owned !== 'wishlist'
+  const filtered = useMemo(
+    () => applyFilters(books ?? [], view).filter((b) => b.owned || !shelfHidesWishlist),
+    [books, view, shelfHidesWishlist],
+  )
   const wishlist = view.owned === 'wishlist'
   const grouped = view.group !== 'none'
   const byAuthor = view.group === 'author'

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CoverImage } from '@/components/CoverImage'
 import { useBookLink } from '@/hooks/useDesktop'
+import { useLibraryView } from '@/hooks/useLibraryView'
 import type { BookWithSeries } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -13,10 +14,13 @@ interface BookshelfProps {
 
 /**
  * Covers standing on wooden shelves, in the order given (wood: `.bookshelf` in index.css).
- * Wishlist books are faded. Fills at least the screen, so empty shelves continue below.
+ * Wishlist books are left off unless the wishlist is being viewed.
+ * Fills at least the screen, so empty shelves continue below.
  */
 export function Bookshelf({ books, anchors, className }: BookshelfProps) {
   const { linkTo, selected } = useBookLink()
+  const showWishlist = useLibraryView()[0].owned === 'wishlist'
+  const shown = showWishlist ? books : books.filter((b) => b.owned)
   return (
     <ul
       className={cn(
@@ -24,7 +28,7 @@ export function Bookshelf({ books, anchors, className }: BookshelfProps) {
         className,
       )}
     >
-      {books.map((book) => {
+      {shown.map((book) => {
         const link = linkTo(book.id)
         return (
           <li key={book.id} id={anchors?.get(book.id)} className="flex items-end justify-center pb-[var(--plank)]">
@@ -43,7 +47,6 @@ export function Bookshelf({ books, anchors, className }: BookshelfProps) {
                 className={cn(
                   'w-full rounded-[2px] shadow-[3px_-2px_8px_rgb(0_0_0/0.6)] transition-transform group-hover:-translate-y-1 group-active:-translate-y-1',
                   'group-aria-[current]:ring-3 group-aria-[current]:ring-primary group-focus-visible:ring-3 group-focus-visible:ring-primary',
-                  !book.owned && 'opacity-45',
                 )}
               />
             </Link>
